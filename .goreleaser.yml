@@ -1,8 +1,9 @@
 project_name: multica
 
 release:
-  # Version tags end in a date suffix (v0.11.1-fork.20261211), which the
-  # default "auto" would mark as a pre-release and keep off /releases/latest.
+  # Version tags are three numbers (v1.0.0), and every release is a full
+  # release and the repository's latest one: the installers, `multica update`
+  # and the download page read it through /releases/latest.
   prerelease: false
   make_latest: true
   # GitHub rejects duplicate asset names with 422. On a same-tag rerun,
