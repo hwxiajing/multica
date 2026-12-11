@@ -297,7 +297,7 @@ describe("proxy marketing-site language URLs", () => {
 
   it.each([
     ["/zh", "/", "zh-Hans"],
-    ["/zh/download", "/download", "zh-Hans"],
+    ["/zh/pricing", "/pricing", "zh-Hans"],
     ["/ko/usecases/auto-data-analysis", "/usecases/auto-data-analysis", "ko"],
     ["/ja/about?ref=x", "/about?ref=x", "ja"],
   ])("serves %s as %s in its language", (path, page, locale) => {
@@ -309,7 +309,7 @@ describe("proxy marketing-site language URLs", () => {
   });
 
   it("keeps English URLs English for visitors who have not picked a language", () => {
-    const res = proxy(withAcceptLanguage("/download", "zh-CN,zh;q=0.9"));
+    const res = proxy(withAcceptLanguage("/pricing", "zh-CN,zh;q=0.9"));
 
     expect(res.headers.get("location")).toBeNull();
     expect(res.headers.get("x-middleware-rewrite")).toBeNull();
@@ -325,7 +325,7 @@ describe("proxy marketing-site language URLs", () => {
 
   it.each([
     ["/", { "multica-locale": "zh-Hans" }, "/zh"],
-    ["/download?started=mac", { "multica-locale": "ko" }, "/ko/download?started=mac"],
+    ["/pricing?plan=team", { "multica-locale": "ko" }, "/ko/pricing?plan=team"],
     ["/about", { "multica-locale": "zh-Hant" }, "/zh/about"],
   ])("sends %s to the language the visitor picked", (path, cookies, location) => {
     expect(redirectLocation(path, cookies, "www.multica.ai")).toBe(`https://www.multica.ai${location}`);

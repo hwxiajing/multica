@@ -18,8 +18,7 @@
     "headline_line2": "在",
     "headline_emphasis": "同一個工作區。",
     "lede": "像給同事派活一樣把任務交給它們——它們會接手、更新狀態，做完還會留下評論。",
-    "lede_web": "桌面端自帶執行時，無需安裝。在 web 端繼續可以連線你自己的 CLI。",
-    "download_desktop": "下載桌面端",
+    "lede_web": "先在這裡建立工作空間，再用 CLI 連接你的電腦。",
     "continue_on_web": "在 web 端繼續",
     "start_exploring": "開始探索",
     "skip_existing": "我已經用過了",
@@ -197,9 +196,6 @@
     "headline": "連線一臺電腦來執行你的 AI 代理。",
     "lede": "連線一臺電腦，讓 Mika 開始工作。",
     "hint_default": "可稍後連線。",
-    "download_title": "使用這臺電腦",
-    "download_subtitle": "安裝桌面端，連線這臺電腦。",
-    "download_button": "下載",
     "cli_title": "透過終端連線",
     "cli_subtitle": "連線一臺伺服器、遠端開發機或任意無頭電腦。需要終端。",
     "cli_action": "檢視步驟",
@@ -216,9 +212,7 @@
     "stage_midway_suffix": " 開啟的瀏覽器標籤頁——需要批准登入後，你的電腦才能連線。",
     "stage_slow_prefix": "比平時慢一些。請檢查執行 ",
     "stage_slow_suffix": " 的終端是否有錯誤。",
-    "stage_stalled_prefix": "目前還沒有收到連線。如果你不太習慣終端，",
-    "stage_stalled_term": "桌面端",
-    "stage_stalled_suffix": " 更順手——一鍵搞定，這臺電腦就連線好了。關閉這個對話方塊選擇桌面端，或點跳過繼續。"
+    "stage_stalled_prefix": "還沒有收到連線。可以先點「暫時跳過」繼續，之後在「執行時」頁面連接電腦。"
   },
   "errors": {
     "skip_failed": "完成上手引導失敗",

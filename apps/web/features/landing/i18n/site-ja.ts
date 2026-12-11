@@ -30,12 +30,6 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogTitle: "営業に問い合わせる — Multica",
       ogDescription: "チームについて教えてください。3 営業日以内にご返信します。",
     },
-    download: {
-      title: "Multica をダウンロード",
-      description: "macOS、Windows、Linux 版の Multica をダウンロード。サーバーやリモート開発環境には CLI をインストールできます。",
-      ogTitle: "Multica をダウンロード",
-      ogDescription: "デーモン同梱の Multica デスクトップアプリを入手するか、サーバーやリモート開発環境に CLI をインストールしましょう。",
-    },
     licensing: {
       title: "ライセンス",
       description: "Multica を無料で使える場合と商用ライセンスが必要な場合を、よくあるケースで説明します。",
@@ -60,7 +54,6 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       changelog: "変更履歴",
       useCases: "ユースケース",
       blog: "ブログ",
-      download: "ダウンロード",
       company: "会社",
       about: "会社概要",
       careers: "採用情報",
@@ -102,9 +95,6 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       headlinePrefix: "",
       headlineSuffix: " を、チームの一員に。",
       lead: "チームとエージェントがひとつのワークスペースで働きます。仕事を割り当て、進み具合を追い、結果をレビュー。主導権はいつもあなたにあります。",
-      download: "ダウンロード",
-      downloadFor: "{os} 版をダウンロード",
-      alsoFor: "ほかのバージョン: {platforms}",
       bookDemo: "デモを予約",
       workflowGroup: "ワークフロー",
       workflows: {

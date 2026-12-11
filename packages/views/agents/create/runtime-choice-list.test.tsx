@@ -91,7 +91,6 @@ const unconnectedQoder: QoderConnection = {
 function mount(overrides: Partial<RuntimeChoiceListProps> = {}) {
   const props: RuntimeChoiceListProps = {
     local: groups.local,
-    localAvailable: true,
     localStarting: false,
     remotes: groups.remotes,
     hiddenRemoteCount: 0,
@@ -183,5 +182,12 @@ describe("RuntimeChoiceList", () => {
   it("says so when nothing matches the search", () => {
     mount({ query: "zzz" });
     expect(screen.getByText("Nothing matches “zzz”")).toBeInTheDocument();
+  });
+
+  it("offers no desktop download row when no machine is connected", () => {
+    mount({ local: null });
+
+    expect(screen.queryByText(/desktop app/)).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/download"]')).toBeNull();
   });
 });

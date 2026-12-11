@@ -3,9 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+TEST_RELEASE_REPO="owner/repo"
+
 # Build a self-contained sandbox with stub `curl` and a tarball that the
-# release-binary fallback path will download. Each test supplies its own
-# `brew` stub to model a specific Homebrew failure mode.
+# installer downloads from the configured repository's releases.
 _setup_sandbox() {
   local tmp="$1"
   local stub_bin="$tmp/stub-bin"
@@ -23,7 +24,7 @@ STUB
   cat >"$stub_bin/curl" <<'STUB'
 #!/usr/bin/env bash
 if [[ "$*" == *"-sI"* ]]; then
-  printf 'HTTP/2 302\r\nlocation: https://github.com/multica-ai/multica/releases/tag/v0.3.2\r\n'
+  printf 'HTTP/2 302\r\nlocation: https://github.com/owner/repo/releases/tag/v0.3.2\r\n'
   exit 0
 fi
 
@@ -33,6 +34,10 @@ while [[ $# -gt 0 ]]; do
     -o)
       out="$2"
       shift 2
+      ;;
+    http*)
+      printf '%s\n' "$1" >>"$MULTICA_TEST_CURL_LOG"
+      shift
       ;;
     *)
       shift
@@ -49,13 +54,22 @@ STUB
   chmod +x "$stub_bin/curl"
 }
 
+# Runs the default install with the sandbox stubs. Remaining arguments are
+# extra environment assignments for the installer.
 _run_installer() {
   local tmp="$1"
+  shift
+
   local out="$tmp/install.out"
   local err="$tmp/install.err"
-  if ! PATH="$tmp/stub-bin:$tmp/install-bin:/usr/bin:/bin" \
+  : >"$tmp/curl.log"
+  if ! env -i \
+    PATH="$tmp/stub-bin:$tmp/install-bin:/usr/bin:/bin" \
+    HOME="$tmp" \
     MULTICA_BIN_DIR="$tmp/install-bin" \
     MULTICA_TEST_ARCHIVE="$tmp/multica.tar.gz" \
+    MULTICA_TEST_CURL_LOG="$tmp/curl.log" \
+    "$@" \
     bash "$ROOT_DIR/scripts/install.sh" >"$out" 2>"$err"; then
     echo "install.sh exited non-zero" >&2
     cat "$out" >&2 || true
@@ -64,20 +78,53 @@ _run_installer() {
   fi
 
   if [[ ! -x "$tmp/install-bin/multica" ]]; then
-    echo "expected fallback binary at $tmp/install-bin/multica" >&2
+    echo "expected installed binary at $tmp/install-bin/multica" >&2
     cat "$out" >&2 || true
     cat "$err" >&2 || true
     return 1
   fi
+}
 
-  if ! grep -q "Homebrew output (last 80 lines):" "$err"; then
-    echo "expected diagnostic tail in stderr" >&2
-    cat "$err" >&2 || true
+test_installer_downloads_from_the_configured_repository() {
+  local tmp
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' RETURN
+
+  _setup_sandbox "$tmp"
+  _run_installer "$tmp" MULTICA_RELEASE_REPO="$TEST_RELEASE_REPO" || return 1
+
+  if ! grep -q "^https://github.com/$TEST_RELEASE_REPO/releases/download/v0.3.2/multica-cli-0.3.2-" "$tmp/curl.log"; then
+    echo "expected the installer to download from $TEST_RELEASE_REPO releases" >&2
+    cat "$tmp/curl.log" >&2 || true
     return 1
   fi
 }
 
-test_brew_install_failure_falls_back_to_release_binary() {
+test_installer_requires_a_release_repository() {
+  local tmp
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' RETURN
+
+  _setup_sandbox "$tmp"
+  local status=0
+  _run_installer "$tmp" >/dev/null 2>&1 || status=$?
+  if [[ "$status" -eq 0 ]]; then
+    echo "installer must not run without MULTICA_RELEASE_REPO" >&2
+    cat "$tmp/install.out" "$tmp/install.err" >&2 || true
+    return 1
+  fi
+  if ! grep -q "MULTICA_RELEASE_REPO" "$tmp/install.err"; then
+    echo "expected the usage text to name MULTICA_RELEASE_REPO" >&2
+    cat "$tmp/install.err" >&2 || true
+    return 1
+  fi
+  if [[ -e "$tmp/install-bin/multica" ]]; then
+    echo "installer installed a CLI without knowing the release repository" >&2
+    return 1
+  fi
+}
+
+test_installer_ignores_homebrew() {
   local tmp
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
@@ -85,153 +132,15 @@ test_brew_install_failure_falls_back_to_release_binary() {
   _setup_sandbox "$tmp"
   cat >"$tmp/stub-bin/brew" <<'STUB'
 #!/usr/bin/env bash
-case "${1:-}" in
-  tap)
-    exit 0
-    ;;
-  install)
-    echo "simulated brew install failure" >&2
-    exit 42
-    ;;
-  list)
-    exit 1
-    ;;
-  *)
-    exit 0
-    ;;
-esac
+echo "brew must not be used: brew $*" >&2
+exit 99
 STUB
   chmod +x "$tmp/stub-bin/brew"
 
-  _run_installer "$tmp"
-}
+  _run_installer "$tmp" MULTICA_RELEASE_REPO="$TEST_RELEASE_REPO" || return 1
 
-test_brew_tap_failure_falls_back_to_release_binary() {
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' RETURN
-
-  _setup_sandbox "$tmp"
-  cat >"$tmp/stub-bin/brew" <<'STUB'
-#!/usr/bin/env bash
-case "${1:-}" in
-  tap)
-    echo "simulated brew tap failure" >&2
-    exit 17
-    ;;
-  *)
-    echo "brew $* should not be reached after tap failure" >&2
-    exit 99
-    ;;
-esac
-STUB
-  chmod +x "$tmp/stub-bin/brew"
-
-  _run_installer "$tmp"
-}
-
-test_remote_ssh_install_prints_token_login_hint() {
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' RETURN
-
-  _setup_sandbox "$tmp"
-  cat >"$tmp/stub-bin/brew" <<'STUB'
-#!/usr/bin/env bash
-case "${1:-}" in
-  tap)
-    exit 0
-    ;;
-  install)
-    echo "simulated brew install failure" >&2
-    exit 42
-    ;;
-  list)
-    exit 1
-    ;;
-  *)
-    exit 0
-    ;;
-esac
-STUB
-  chmod +x "$tmp/stub-bin/brew"
-
-  (
-    export SSH_CONNECTION="192.0.2.10 54321 198.51.100.20 22"
-    _run_installer "$tmp"
-  )
-
-  if ! grep -q "Looks like a remote/SSH session" "$tmp/install.out"; then
-    echo "expected remote/SSH token-login hint in installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-  if ! grep -q "https://multica.ai/settings?tab=tokens" "$tmp/install.out"; then
-    echo "expected direct API Tokens settings URL in installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-  if ! grep -q "Settings > API Tokens" "$tmp/install.out"; then
-    echo "expected API Tokens tab name in installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-  if ! grep -q "multica login --token <YOUR_TOKEN>" "$tmp/install.out"; then
-    echo "expected token login command in installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-  if grep -q "multica config set server_url" "$tmp/install.out"; then
-    echo "did not expect default cloud server config command in installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-  if grep -q "multica config set app_url" "$tmp/install.out"; then
-    echo "did not expect default cloud app config command in installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-}
-
-test_local_install_does_not_print_token_login_hint() {
-  local tmp
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' RETURN
-
-  _setup_sandbox "$tmp"
-  cat >"$tmp/stub-bin/brew" <<'STUB'
-#!/usr/bin/env bash
-case "${1:-}" in
-  tap)
-    exit 0
-    ;;
-  install)
-    echo "simulated brew install failure" >&2
-    exit 42
-    ;;
-  list)
-    exit 1
-    ;;
-  *)
-    exit 0
-    ;;
-esac
-STUB
-  chmod +x "$tmp/stub-bin/brew"
-
-  (
-    unset SSH_CONNECTION SSH_CLIENT SSH_TTY
-    _run_installer "$tmp"
-  )
-
-  if grep -q "Looks like a remote/SSH session" "$tmp/install.out"; then
-    echo "did not expect remote/SSH token-login hint in local installer output" >&2
-    cat "$tmp/install.out" >&2 || true
-    return 1
-  fi
-  if grep -q "multica login --token <YOUR_TOKEN>" "$tmp/install.out"; then
-    echo "did not expect token login command in local installer output" >&2
-    cat "$tmp/install.out" >&2 || true
+  if grep -q "brew must not be used" "$tmp/install.err"; then
+    cat "$tmp/install.err" >&2 || true
     return 1
   fi
 }
@@ -269,6 +178,7 @@ FRONTEND_PORT=3000
 JWT_SECRET=change-me-in-production
 POSTGRES_PASSWORD=multica
 DATABASE_URL=postgres://multica:multica@localhost:5432/multica?sslmode=disable
+MULTICA_RELEASE_REPO=
 ENVFILE
   touch "$server_dir/docker-compose.selfhost.yml"
 
@@ -400,10 +310,6 @@ exit 0
 STUB
   chmod +x "$stub_bin/git"
 
-  # brew: pretend the CLI installs cleanly so the run reaches the summary.
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$stub_bin/brew"
-  chmod +x "$stub_bin/brew"
-
   printf '#!/usr/bin/env bash\necho "multica v0.3.2 (commit: test)"\n' >"$stub_bin/multica"
   chmod +x "$stub_bin/multica"
 
@@ -436,6 +342,7 @@ _run_with_server() {
     PATH="$tmp/stub-bin:/usr/bin:/bin" \
     HOME="$tmp" \
     MULTICA_INSTALL_DIR="$tmp/server" \
+    MULTICA_RELEASE_REPO="owner/repo" \
     MULTICA_SELFHOST_REF="main" \
     MULTICA_TEST_CURL_LOG="$tmp/curl.log" \
     "$@" \
@@ -627,6 +534,33 @@ STUB
   fi
 }
 
+# --with-server: the server the installer starts must tell clients where the CLI
+# comes from. .env.example ships MULTICA_RELEASE_REPO empty, so the .env the
+# installer generates takes the value from the install command. An existing .env
+# belongs to the operator and keeps its value.
+test_with_server_env_names_the_release_repository() {
+  local tmp
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' RETURN
+
+  _setup_server_sandbox "$tmp"
+
+  _run_with_server "$tmp" || return 1
+  if ! grep -qx 'MULTICA_RELEASE_REPO=owner/repo' "$tmp/server/.env"; then
+    echo "expected the generated .env to name the release repository owner/repo" >&2
+    cat "$tmp/server/.env" >&2 || true
+    return 1
+  fi
+
+  sed 's#^MULTICA_RELEASE_REPO=.*#MULTICA_RELEASE_REPO=other/repo#' "$tmp/server/.env.example" >"$tmp/server/.env"
+  _run_with_server "$tmp" || return 1
+  if ! grep -qx 'MULTICA_RELEASE_REPO=other/repo' "$tmp/server/.env"; then
+    echo "the installer must keep the release repository that an existing .env names" >&2
+    cat "$tmp/server/.env" >&2 || true
+    return 1
+  fi
+}
+
 # ---------------------------------------------------------------------------
 # --with-server: a host port that is already taken must stop the installer
 # before anything is pulled or started, with a fix the user can act on (#883).
@@ -763,14 +697,14 @@ test_with_server_port_preflight_allows_free_and_own_ports() {
   _require_server_ports "$tmp" "own running stack" "$held" "3000" || return 1
 }
 
-test_brew_install_failure_falls_back_to_release_binary
-test_brew_tap_failure_falls_back_to_release_binary
-test_remote_ssh_install_prints_token_login_hint
-test_local_install_does_not_print_token_login_hint
+test_installer_downloads_from_the_configured_repository
+test_installer_requires_a_release_repository
+test_installer_ignores_homebrew
 test_with_server_uses_compose_published_ports
 test_with_server_fails_when_compose_port_is_unavailable
 test_with_server_refuses_ports_already_in_use
 test_with_server_port_preflight_allows_free_and_own_ports
 test_with_server_fails_when_checkout_does_not_land
+test_with_server_env_names_the_release_repository
 test_cli_lookup_failure_does_not_claim_up_to_date
 echo "install.sh tests passed"

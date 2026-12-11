@@ -406,8 +406,6 @@
       "this_machine": "Cette machine",
       "owner_you": "Vous",
       "custom_badge": "Personnalisé",
-      "web_local_title": "Utilisez les harness de cet ordinateur avec l'application de bureau",
-      "download_desktop": "Télécharger l'application de bureau",
       "harness_count_one": "{{count}} harness",
       "harness_count_other": "{{count}} harness",
       "local_starting": "Démarrage du démon local…",

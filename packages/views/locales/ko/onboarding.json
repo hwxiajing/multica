@@ -18,8 +18,7 @@
     "headline_line2": "하나의",
     "headline_emphasis": "워크스페이스에서.",
     "lede": "동료에게 일을 맡기듯 태스크를 할당하세요. 에이전트가 이를 맡고, 상태를 업데이트하고, 끝나면 댓글을 남깁니다.",
-    "lede_web": "데스크톱에는 런타임이 포함되어 있어 따로 설치할 게 없습니다. 웹에서 계속하려면 내 CLI를 연결하세요.",
-    "download_desktop": "데스크톱 다운로드",
+    "lede_web": "먼저 여기에서 워크스페이스를 설정한 다음 CLI로 컴퓨터를 연결합니다.",
     "continue_on_web": "웹에서 계속",
     "start_exploring": "둘러보기 시작",
     "skip_existing": "이미 해봤습니다",
@@ -197,9 +196,6 @@
     "headline": "에이전트를 실행할 컴퓨터를 연결하세요.",
     "lede": "컴퓨터를 연결해 Mika가 작업을 시작하게 하세요.",
     "hint_default": "나중에 연결할 수 있습니다.",
-    "download_title": "이 컴퓨터 사용",
-    "download_subtitle": "데스크톱 앱을 설치해 이 컴퓨터를 연결하세요.",
-    "download_button": "다운로드",
     "cli_title": "터미널에서 연결",
     "cli_subtitle": "서버, 원격 개발 환경, headless 컴퓨터를 연결합니다. 터미널이 필요합니다.",
     "cli_action": "단계 보기",
@@ -216,9 +212,7 @@
     "stage_midway_suffix": "이(가) 연 브라우저 탭에서 로그인을 승인했는지 확인하세요. 그래야 컴퓨터가 연결됩니다.",
     "stage_slow_prefix": "평소보다 오래 걸리고 있습니다. ",
     "stage_slow_suffix": "을(를) 실행한 터미널에서 오류가 있는지 확인하세요.",
-    "stage_stalled_prefix": "아직 아무 것도 들어오지 않습니다. 터미널이 익숙하지 않다면 ",
-    "stage_stalled_term": "데스크톱",
-    "stage_stalled_suffix": "이 더 부드러운 경로입니다. 한 번 클릭하면 이 컴퓨터가 연결됩니다. 이 대화상자를 닫고 데스크톱을 선택하거나, 건너뛰기를 눌러 계속하세요."
+    "stage_stalled_prefix": "아직 연결이 도착하지 않았습니다. 「지금은 건너뛰기」를 눌러 계속하세요. 컴퓨터는 나중에 「런타임」 페이지에서 연결할 수 있습니다."
   },
   "errors": {
     "skip_failed": "온보딩을 마치지 못했습니다",

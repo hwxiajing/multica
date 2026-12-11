@@ -388,8 +388,6 @@
       "this_machine": "Esta máquina",
       "owner_you": "Tú",
       "custom_badge": "Personalizado",
-      "web_local_title": "Usa los harness de este ordenador con la app de escritorio",
-      "download_desktop": "Descargar la app de escritorio",
       "harness_count_one": "{{count}} harness",
       "harness_count_other": "{{count}} harness",
       "local_starting": "Iniciando el daemon local…",

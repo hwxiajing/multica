@@ -15,9 +15,10 @@ import (
 // shelling out to brew/curl. Mirrors the pattern used at the top of daemon.go
 // for `isBrewInstall` / `getBrewPrefix` / `matchKnownBrewPrefix`.
 var (
-	fetchLatestRelease = cli.FetchLatestRelease
-	isReleaseVersion   = cli.IsReleaseVersion
-	isNewerVersion     = cli.IsNewerVersion
+	releaseRepoForServer = cli.ReleaseRepoForServer
+	fetchLatestRelease   = cli.FetchLatestRelease
+	isReleaseVersion     = cli.IsReleaseVersion
+	isNewerVersion       = cli.IsNewerVersion
 )
 
 // detectSelfVersion runs `<path> --version` and returns the version field.
@@ -95,7 +96,7 @@ var selfReloadProbeTimeout = 10 * time.Second
 // which is what keeps them from racing each other into triggerRestart:
 //
 //   - tryAutoUpdate: poll GitHub for a newer release and, when the daemon is
-//     idle, run the same brew-or-download upgrade as the server-triggered path.
+//     idle, run the same download upgrade as the server-triggered path.
 //   - trySelfReload: notice that the binary on disk was replaced out of band
 //     and re-exec into it.
 //
@@ -216,7 +217,12 @@ func (d *Daemon) tryAutoUpdate(ctx context.Context) {
 		return
 	}
 
-	release, err := fetchLatestRelease()
+	repo, err := releaseRepoForServer(d.cfg.ServerBaseURL)
+	if err != nil {
+		d.logger.Warn("auto-update: could not tell which repository CLI releases come from — will retry", "error", err)
+		return
+	}
+	release, err := fetchLatestRelease(repo)
 	if err != nil {
 		d.logger.Warn("auto-update: fetch latest release failed — will retry", "error", err)
 		return

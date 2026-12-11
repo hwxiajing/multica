@@ -29,12 +29,6 @@ export const koSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogTitle: "영업팀 문의 — Multica",
       ogDescription: "팀에 대해 알려 주세요. 영업일 기준 3일 안에 답변드립니다.",
     },
-    download: {
-      title: "Multica 다운로드",
-      description: "macOS, Windows, Linux용 Multica를 다운로드하거나, 서버와 원격 개발 환경에 CLI를 설치하세요.",
-      ogTitle: "Multica 다운로드",
-      ogDescription: "데몬이 포함된 Multica 데스크톱 앱을 받거나, 서버와 원격 개발 환경에 CLI를 설치하세요.",
-    },
     licensing: {
       title: "라이선스",
       description: "Multica를 무료로 쓸 수 있는 경우와 상용 라이선스가 필요한 경우를 흔한 사례로 설명합니다.",
@@ -59,7 +53,6 @@ export const koSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       changelog: "변경 로그",
       useCases: "사용 사례",
       blog: "블로그",
-      download: "다운로드",
       company: "회사",
       about: "회사 소개",
       careers: "채용",
@@ -101,9 +94,6 @@ export const koSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       headlinePrefix: "",
       headlineSuffix: ", 이제 우리 팀의 동료로.",
       lead: "팀과 에이전트가 하나의 워크스페이스에서 일합니다. 일을 맡기고, 진행 상황을 확인하고, 결과를 검토하세요. 결정은 언제나 사람이 합니다.",
-      download: "다운로드",
-      downloadFor: "{os}용 다운로드",
-      alsoFor: "다른 버전: {platforms}",
       bookDemo: "데모 예약",
       workflowGroup: "워크플로",
       workflows: {

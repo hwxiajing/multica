@@ -14,6 +14,7 @@ import {
   agentListOptions,
   memberListOptions,
 } from "@multica/core/workspace/queries";
+import { configStore } from "@multica/core/config";
 import enCommon from "../../locales/en/common.json";
 import enLayout from "../../locales/en/layout.json";
 import enRuntimes from "../../locales/en/runtimes.json";
@@ -25,17 +26,25 @@ const TEST_RESOURCES = {
 const WS = "ws-test";
 
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-test" }));
+vi.mock("@multica/core/api", () => ({ api: { listRuntimes: vi.fn(async () => []) } }));
 vi.mock("@multica/core/auth", () => ({
   useAuthStore: (select: (state: unknown) => unknown) =>
     select({ isLoading: false, user: { id: "user-1" } }),
 }));
 vi.mock("@multica/core/paths", () => ({
+  paths: {
+    workspace: () => ({
+      agents: () => "/workspace-test/agents",
+      runtimeDetail: (id: string) => `/runtimes/${id}`,
+    }),
+  },
   useWorkspacePaths: () => ({
     runtimeDetail: (id: string) => `/runtimes/${id}`,
   }),
   useRequiredWorkspaceSlug: () => "workspace-test",
+  useWorkspaceSlug: () => "workspace-test",
 }));
-vi.mock("@multica/core/realtime", () => ({ useWSEvent: () => {} }));
+vi.mock("@multica/core/realtime", () => ({ useWSEvent: () => {}, useWSReconnect: () => {} }));
 vi.mock("@multica/core/onboarding", () => ({
   memberNeedsMikaSetup: () => false,
   useBootstrapMika: () => ({ isPending: false, mutateAsync: vi.fn() }),
@@ -111,6 +120,13 @@ function renderPage({
   desktop?: boolean;
   cloudRuntimeEnabled?: boolean;
 } = {}) {
+  configStore.setState({
+    releaseRepo: "owner/multica",
+    daemonConfigStatus: "loading",
+    daemonSetupTarget: "unknown",
+    daemonServerUrl: "",
+    daemonAppUrl: "",
+  });
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -183,12 +199,80 @@ describe("RuntimesPage", () => {
     await user.click(screen.getByRole("button", { name: "Add runtime" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("Machines")).toBeInTheDocument();
-    expect(within(menu).getByText("This computer")).toBeInTheDocument();
+    expect(within(menu).queryByText("This computer")).not.toBeInTheDocument();
     expect(within(menu).getByText("Other machine or server")).toBeInTheDocument();
     expect(within(menu).getByText("Cloud services")).toBeInTheDocument();
     expect(within(menu).getByText("Qoder Cloud Agents")).toBeInTheDocument();
     expect(within(menu).getByText("Cursor Cloud Agents")).toBeInTheDocument();
     expect(within(menu).getByText("Claude Managed Agents")).toBeInTheDocument();
+  });
+
+  it("opens the add-machine dialog directly from + when no cloud service is available", async () => {
+    const user = userEvent.setup();
+    renderPage({ connection: qoder({ available: false }) });
+
+    await user.click(screen.getByRole("button", { name: "Add runtime" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Add a machine")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Install the Multica CLI/)).toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("opens the add-machine dialog from the intro's button when no cloud service is available", async () => {
+    const user = userEvent.setup();
+    renderPage({ runtimes: [], connection: qoder({ available: false }) });
+
+    const intro = screen.getByRole("region", {
+      name: "Give your agents a computer to work on",
+    });
+    await user.click(within(intro).getByRole("button", { name: "Add runtime" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("opens the add menu from + when cloud runtimes are the only cloud service", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      connection: qoder({ available: false }),
+      cloudRuntimeEnabled: true,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Add runtime" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Other machine or server")).toBeInTheDocument();
+    expect(within(menu).queryByText("This computer")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("offers only add machine when no machine is connected", () => {
+    renderPage({
+      runtimes: [],
+      connection: qoder({ configured: true, enabled: true, status: "online" }),
+    });
+
+    expect(screen.getByText("Add another machine or server")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View commands" })).toBeInTheDocument();
+    expect(screen.queryByText("Run on this computer")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Download desktop/)).not.toBeInTheDocument();
+  });
+
+  it("links nowhere to a download page", () => {
+    const states = [
+      { runtimes: [], connection: qoder({ available: false }) },
+      {
+        runtimes: [],
+        connection: qoder({ configured: true, enabled: true, status: "online" }),
+      },
+      { runtimes: [makeRuntime()], connection: qoder({ available: false }) },
+    ];
+    for (const state of states) {
+      const { container, unmount } = renderPage(state);
+
+      expect(container.querySelector('a[href*="/download"]')).toBeNull();
+      unmount();
+    }
   });
 
   it("counts machines and cloud services per status in the scope menu", async () => {
@@ -224,10 +308,9 @@ describe("RuntimesPage", () => {
     const intro = screen.getByRole("region", {
       name: "Give your agents a computer to work on",
     });
-    expect(within(intro).getByRole("link", { name: /Download desktop/ })).toHaveAttribute(
-      "href",
-      "/download",
-    );
+    expect(
+      within(intro).queryByRole("link", { name: /Download desktop/ }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("Machines")).not.toBeInTheDocument();
     expect(within(intro).getAllByRole("button", { name: /^Go to slide/ })).toHaveLength(2);
 
@@ -259,7 +342,7 @@ describe("RuntimesPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("pins this device on desktop and marks it connected in the add menu", async () => {
+  it("pins this device on desktop and leaves it out of the add menu", async () => {
     const user = userEvent.setup();
     renderPage({ desktop: true });
 
@@ -268,7 +351,8 @@ describe("RuntimesPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Add runtime" }));
     const menu = await screen.findByRole("menu");
-    expect(within(menu).getByText("Connected · Jiayuan's MacBook")).toBeInTheDocument();
+    expect(within(menu).queryByText("This computer")).not.toBeInTheDocument();
+    expect(within(menu).queryByText(/Connected ·/)).not.toBeInTheDocument();
     expect(within(menu).getByText("Other machine or server")).toBeInTheDocument();
     expect(within(menu).getByText("Qoder Cloud Agents")).toBeInTheDocument();
     expect(within(menu).getByText("By Qoder")).toBeInTheDocument();

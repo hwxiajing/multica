@@ -10,17 +10,13 @@ Le CLI Multica sert à la fois à connecter des runtimes locaux et à gérer, de
 
 ## Installation
 
+Copiez la commande d'installation depuis la page **Runtimes** de votre déploiement Multica. `<owner>/<repo>` est le dépôt GitHub d'où proviennent les versions du CLI ; la commande affichée sur cette page le contient déjà :
+
 <Tabs groupId="os" persist items={["macOS / Linux", "Windows"]}>
 <Tab value="macOS / Linux">
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
-```
-
-Si Homebrew est installé, vous pouvez aussi exécuter :
-
-```bash
-brew install multica-ai/tap/multica
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 ```
 
 </Tab>
@@ -29,7 +25,7 @@ brew install multica-ai/tap/multica
 Dans PowerShell, exécutez :
 
 ```powershell
-irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
+$env:MULTICA_RELEASE_REPO='<owner>/<repo>'; irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex
 ```
 
 </Tab>

@@ -1019,8 +1019,6 @@
       "this_machine": "このマシン",
       "owner_you": "あなた",
       "custom_badge": "カスタム",
-      "web_local_title": "このコンピューターのハーネスはデスクトップアプリで使えます",
-      "download_desktop": "デスクトップアプリをダウンロード",
       "harness_count_other": "{{count}} 個のハーネス",
       "local_starting": "ローカルデーモンを起動中…",
       "local_empty_title": "このマシンにハーネスが見つかりません",

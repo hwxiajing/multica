@@ -92,6 +92,9 @@ services:
       # callback URL; there is no server-side default.
       GITCODE_CLIENT_ID: ${GITCODE_CLIENT_ID:-}
       GITCODE_CLIENT_SECRET: ${GITCODE_CLIENT_SECRET:-}
+      # GitHub "owner/repo" repository the CLI comes from. Required; published
+      # to the web UI and CLI through /api/config.
+      MULTICA_RELEASE_REPO: ${MULTICA_RELEASE_REPO:-}
       S3_BUCKET: ${S3_BUCKET:-}
       S3_REGION: ${S3_REGION:-us-west-2}
       AWS_ENDPOINT_URL: ${AWS_ENDPOINT_URL:-}

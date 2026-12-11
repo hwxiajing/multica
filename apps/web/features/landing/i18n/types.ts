@@ -58,7 +58,6 @@ export type SiteDict = {
     changelog: string;
     useCases: string;
     blog: string;
-    download: string;
     company: string;
     about: string;
     careers: string;
@@ -205,7 +204,7 @@ export type DemoDict = {
 /** A page's title, search description, and the card shown when its link is shared. */
 export type PageMeta = { title: string; description: string; ogTitle: string; ogDescription: string };
 
-export type MetaPage = "home" | "about" | "changelog" | "contactSales" | "download" | "licensing" | "privacy";
+export type MetaPage = "home" | "about" | "changelog" | "contactSales" | "licensing" | "privacy";
 
 /** Copy for the home page. */
 export type HomeDict = {
@@ -214,11 +213,6 @@ export type HomeDict = {
     headlinePrefix: string;
     headlineSuffix: string;
     lead: string;
-    download: string;
-    /** `{os}` is macOS, Windows or Linux. */
-    downloadFor: string;
-    /** `{platforms}` lists the other builds, e.g. "Intel · Windows · Linux". */
-    alsoFor: string;
     bookDemo: string;
     workflowGroup: string;
     workflows: { ship: HeroWorkflow; launch: HeroWorkflow; triage: HeroWorkflow };
@@ -308,75 +302,6 @@ export type LandingDict = {
       improvements?: string[];
       fixes?: string[];
     }[];
-  };
-  download: {
-    platforms: { macArm64: string; macX64: string; winX64: string; winArm64: string; linuxX64: string; linuxArm64: string };
-    hero: {
-      eyebrow: string;
-      title: { mac: string; windows: string; linux: string; other: string };
-      lead: string;
-      leadOther: string;
-      mobileNote: string;
-      primary: {
-        macArm64Dmg: string;
-        macX64Dmg: string;
-        winX64Exe: string;
-        winArm64Exe: string;
-        linuxAmd64AppImage: string;
-        linuxArm64AppImage: string;
-      };
-      /** The other Mac architecture, offered beside a guessed one. */
-      alternate: { macArm64Dmg: string; macX64Dmg: string };
-      /** `{date}` is the release date. */
-      released: string;
-      whatsNew: string;
-      versionUnavailable: string;
-    };
-    allPlatforms: {
-      title: string;
-      thisDevice: string;
-      formatDmg: string;
-      formatZip: string;
-      formatExe: string;
-      formatAppImage: string;
-      formatDeb: string;
-      formatRpm: string;
-      unavailable: string;
-      allReleases: string;
-    };
-    cli: {
-      title: string;
-      sub: string;
-      installLabel: string;
-      platformGroup: string;
-      platformMacosLinux: string;
-      platformWindows: string;
-      startLabel: string;
-      copyLabel: string;
-      copiedLabel: string;
-    };
-    started: {
-      title: string;
-      retry: string;
-      allDownloads: string;
-      install: { title: string; dmg: string; zip: string; exe: string; appImage: string; deb: string; rpm: string };
-      signIn: { title: string; body: string; installed: string; open: string };
-      agents: { title: string; body: string };
-      community: {
-        label: string;
-        githubTitle: string;
-        githubBody: string;
-        star: string;
-        /** `{count}` is the repo's star count. */
-        stars: string;
-        discordTitle: string;
-        discordBody: string;
-        join: string;
-        xTitle: string;
-        xBody: string;
-        follow: string;
-      };
-    };
   };
   contactSales: {
     pageTitle: string;

@@ -406,8 +406,6 @@
       "this_machine": "This machine",
       "owner_you": "You",
       "custom_badge": "Custom",
-      "web_local_title": "Use this computer's harnesses with the desktop app",
-      "download_desktop": "Download desktop app",
       "harness_count_one": "{{count}} harness",
       "harness_count_other": "{{count}} harnesses",
       "local_starting": "Starting the local daemon…",

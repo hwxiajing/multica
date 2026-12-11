@@ -26,9 +26,6 @@
     "add": "添加运行时",
     "add_menu": {
       "machines": "机器",
-      "this_computer": "这台电脑",
-      "this_computer_connected": "已连接 · {{name}}",
-      "this_computer_download": "下载桌面端即可连接",
       "other_machine": "其他机器或服务器",
       "other_machine_hint": "在那台机器上运行两条命令",
       "cloud_services": "云服务",
@@ -52,9 +49,6 @@
       }
     },
     "rows": {
-      "this_computer_title": "在这台电脑上运行",
-      "this_computer_hint": "下载桌面端并登录，这台电脑上的 Claude Code、Codex 等会自动出现在这里",
-      "download_desktop": "下载桌面端",
       "add_machine_title": "添加其他机器或服务器",
       "add_machine_hint": "在那台机器上运行两条命令，智能体就能用它上面装好的 CLI 执行任务",
       "view_commands": "查看命令",
@@ -669,8 +663,8 @@
     "description": "运行时是智能体真正执行任务的地方：你的电脑、一台服务器，或者云服务。",
     "slides": {
       "local": {
-        "title": "这台电脑，自动连接",
-        "description": "下载桌面端并登录，这台电脑上的 Claude Code、Codex 等会自动出现。"
+        "title": "这台电脑，两条命令",
+        "description": "点「添加运行时」，照对话框里的两条命令操作。这台电脑上的 Claude Code、Codex 等会自动出现。"
       },
       "remote": {
         "title": "其他机器，两条命令",
@@ -682,7 +676,7 @@
       }
     },
     "art": {
-      "this_computer": "这台电脑 · 桌面端",
+      "this_computer": "这台电脑 · CLI",
       "detected": "自动识别到的 harness",
       "run_there": "在那台机器上运行",
       "connected": "{{name}} 已连接到 Multica"

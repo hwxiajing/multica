@@ -22,6 +22,10 @@ $RepoRoot = Split-Path (Split-Path $PSCommandPath -Parent) -Parent
 $InstallerPath = Join-Path $RepoRoot "scripts/install.ps1"
 $PowerShellPath = (Get-Process -Id $PID).Path
 
+# The installer downloads CLI releases from the repository this names; the
+# child processes below inherit it.
+$env:MULTICA_RELEASE_REPO = "owner/repo"
+
 # install.ps1 resolves its default install directory from USERPROFILE at load
 # time. Provide one so these tests also run on a non-Windows agent.
 if (-not $env:USERPROFILE) { $env:USERPROFILE = [System.IO.Path]::GetTempPath() }
@@ -74,7 +78,23 @@ foreach ($required in @(
 }
 
 # ---------------------------------------------------------------------------
-# 2. Get-ComposePublishedPort parses what `docker compose port` returns
+# 2. Without MULTICA_RELEASE_REPO the installer prints its usage and exits 2
+# ---------------------------------------------------------------------------
+$previousReleaseRepo = $env:MULTICA_RELEASE_REPO
+Remove-Item Env:MULTICA_RELEASE_REPO
+try {
+    $usageOutput = & $PowerShellPath -NoProfile -File $InstallerPath 2>&1
+    $usageExit = $LASTEXITCODE
+} finally {
+    $env:MULTICA_RELEASE_REPO = $previousReleaseRepo
+}
+if ($usageExit -ne 2 -or ($usageOutput | Out-String) -notmatch "MULTICA_RELEASE_REPO") {
+    Write-Host $usageOutput
+    Fail-Test "install.ps1 without MULTICA_RELEASE_REPO: expected exit 2 with the usage, got exit $usageExit"
+}
+
+# ---------------------------------------------------------------------------
+# 3. Get-ComposePublishedPort parses what `docker compose port` returns
 # ---------------------------------------------------------------------------
 $definitions = Get-InstallerDefinitions
 
@@ -115,7 +135,7 @@ if ($null -ne $failureResult) {
 }
 
 # ---------------------------------------------------------------------------
-# 3. End to end: the probed URL and the printed URLs are the published ports
+# 4. End to end: the probed URL and the printed URLs are the published ports
 # ---------------------------------------------------------------------------
 $cases = @(
     @{ Label = "defaults"; Env = @{}; Mutation = $null; Backend = "8080"; Frontend = "3000" }
@@ -259,7 +279,7 @@ Start-LocalInstall
 # Runs install.ps1 for one case in a child process and returns its exit code,
 # rendered output and probe log. Ambient environment comes from $case.Env only.
 function Invoke-InstallerCase {
-    param([hashtable]$Case)
+    param([hashtable]$Case, [switch]$GenerateEnv)
 
     $workDir = Join-Path ([System.IO.Path]::GetTempPath()) ("multica-ps1-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path (Join-Path $workDir ".git") -Force | Out-Null
@@ -272,6 +292,7 @@ function Invoke-InstallerCase {
         "FRONTEND_PORT=3000"
         "JWT_SECRET=change-me-in-production"
         "POSTGRES_PASSWORD=multica"
+        "MULTICA_RELEASE_REPO="
     )
     if ($Case.Mutation) {
         foreach ($key in $Case.Mutation.Keys) {
@@ -281,8 +302,13 @@ function Invoke-InstallerCase {
             }
         }
     }
-    $envLines | Set-Content -Path (Join-Path $workDir ".env") -Encoding UTF8
-    Copy-Item (Join-Path $workDir ".env") (Join-Path $workDir ".env.example")
+    if ($GenerateEnv) {
+        # No .env, so the installer creates it from .env.example.
+        $envLines | Set-Content -Path (Join-Path $workDir ".env.example") -Encoding UTF8
+    } else {
+        $envLines | Set-Content -Path (Join-Path $workDir ".env") -Encoding UTF8
+        Copy-Item (Join-Path $workDir ".env") (Join-Path $workDir ".env.example")
+    }
     New-Item -ItemType File -Path (Join-Path $workDir "docker-compose.selfhost.yml") -Force | Out-Null
 
     $probeLog = Join-Path $workDir "probes.log"
@@ -316,8 +342,10 @@ function Invoke-InstallerCase {
     }
 
     $probes = @(Get-Content $probeLog)
+    $envFile = Join-Path $workDir ".env"
+    $envAfter = if (Test-Path $envFile) { @(Get-Content $envFile) } else { @() }
     Remove-Item $workDir -Recurse -Force -ErrorAction SilentlyContinue
-    return @{ ExitCode = $exitCode; Output = ($output | Out-String); Probes = $probes }
+    return @{ ExitCode = $exitCode; Output = ($output | Out-String); Probes = $probes; EnvLines = $envAfter }
 }
 
 function Assert-PublishedPorts {
@@ -348,7 +376,7 @@ foreach ($case in $cases) {
 }
 
 # ---------------------------------------------------------------------------
-# 4. A host port that is already taken stops the installer before anything is
+# 5. A host port that is already taken stops the installer before anything is
 #    pulled or started, with a fix the user can act on (#883). The port comes
 #    from Compose's own resolution, so an ambient override is what gets checked.
 # ---------------------------------------------------------------------------
@@ -395,6 +423,32 @@ $free = "$($probe.LocalEndpoint.Port)"
 $probe.Stop()
 $freeCase = @{ Label = "free port"; Env = @{ MULTICA_TEST_COMPOSE_CONFIG = "1" }; Mutation = @{ PORT = $free }; Backend = $free; Frontend = "3000" }
 Assert-PublishedPorts -Case $freeCase -Result (Invoke-InstallerCase -Case $freeCase)
+
+# ---------------------------------------------------------------------------
+# 6. The .env the installer generates names the release repository, so the
+#    server it starts tells clients where the CLI comes from. An existing .env
+#    belongs to the operator and keeps its value.
+# ---------------------------------------------------------------------------
+$generatedEnv = Invoke-InstallerCase -Case @{ Label = "generated .env"; Env = @{}; Mutation = $null } -GenerateEnv
+if ($generatedEnv.ExitCode -ne 0) {
+    Write-Host $generatedEnv.Output
+    Fail-Test "[generated .env] install.ps1 exited $($generatedEnv.ExitCode)"
+}
+if ($generatedEnv.EnvLines -cnotcontains "MULTICA_RELEASE_REPO=owner/repo") {
+    Write-Host $generatedEnv.Output
+    Write-Host ($generatedEnv.EnvLines | Out-String)
+    Fail-Test "expected the generated .env to name the release repository owner/repo"
+}
+
+$keptEnv = Invoke-InstallerCase -Case @{ Label = "existing .env"; Env = @{}; Mutation = @{ MULTICA_RELEASE_REPO = "other/repo" } }
+if ($keptEnv.ExitCode -ne 0) {
+    Write-Host $keptEnv.Output
+    Fail-Test "[existing .env] install.ps1 exited $($keptEnv.ExitCode)"
+}
+if ($keptEnv.EnvLines -cnotcontains "MULTICA_RELEASE_REPO=other/repo") {
+    Write-Host ($keptEnv.EnvLines | Out-String)
+    Fail-Test "the installer must keep the release repository that an existing .env names"
+}
 
 Remove-Item $runnerScript -Force -ErrorAction SilentlyContinue
 Write-Host "install.ps1 tests passed" -ForegroundColor Green

@@ -18,8 +18,7 @@
     "headline_line2": "in",
     "headline_emphasis": "one workspace.",
     "lede": "Assign them work like you'd assign a colleague — they pick it up, update status, and comment when done.",
-    "lede_web": "Desktop bundles the runtime — nothing to install. Continue on web to connect your own CLI.",
-    "download_desktop": "Download Desktop",
+    "lede_web": "Set up your workspace here, then connect your computer with the CLI.",
     "continue_on_web": "Continue on web",
     "start_exploring": "Start exploring",
     "skip_existing": "I've done this before",
@@ -198,9 +197,6 @@
     "headline": "Connect a computer to run your agent.",
     "lede": "Connect a computer so Mika can start working.",
     "hint_default": "You can connect later.",
-    "download_title": "Use this computer",
-    "download_subtitle": "Install Desktop to connect this computer.",
-    "download_button": "Download",
     "cli_title": "Connect from the terminal",
     "cli_subtitle": "Connect a server, remote dev box, or any headless computer. Terminal required.",
     "cli_action": "Show steps",
@@ -218,9 +214,7 @@
     "stage_midway_suffix": " opened — it needs you to approve sign-in before your computer can connect.",
     "stage_slow_prefix": "Taking longer than usual. Check the terminal where you ran ",
     "stage_slow_suffix": " for errors.",
-    "stage_stalled_prefix": "Nothing coming through yet. If you're not comfortable with the terminal, ",
-    "stage_stalled_term": "Desktop",
-    "stage_stalled_suffix": " is the smoother path — one click and this computer is connected. Close this dialog and pick Desktop, or hit Skip to continue."
+    "stage_stalled_prefix": "Nothing coming through yet. Hit Skip to continue — you can connect a computer later from the Runtimes page."
   },
   "errors": {
     "skip_failed": "Failed to finish onboarding",

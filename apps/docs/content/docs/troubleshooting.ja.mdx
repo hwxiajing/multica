@@ -168,7 +168,7 @@ multica issue runs <issue-id>
 </Accordion>
 <Accordion title="CLI のアップグレード後に macOS で実行が止まる" id="runs-hang-on-macos-after-a-cli-upgrade" value="runs-hang-on-macos-after-a-cli-upgrade">
 
-Homebrew でインストールした `multica` CLI が `brew upgrade`、`multica update`、**ランタイム**ページの**更新**、またはデーモンの自動更新でアップグレードされた後、`~/Desktop`、`~/Documents`、`~/Downloads`、iCloud Drive などの保護されたフォルダーを読み取る実行が進まなくなることがあります。エージェントのプロセスは CPU を使わず、実行は完了も失敗もしません。
+`multica` CLI が `multica update`、**ランタイム**ページの**更新**、またはデーモンの自動更新でアップグレードされた後、`~/Desktop`、`~/Documents`、`~/Downloads`、iCloud Drive などの保護されたフォルダーを読み取る実行が進まなくなることがあります。エージェントのプロセスは CPU を使わず、実行は完了も失敗もしません。
 
 これは macOS がプライバシー権限（TCC）をデーモン自体に帰属させる場合に起こります。launchd から起動したデーモン（LaunchAgent など）がこれに当たり、待機中のダイアログには `multica` と表示され、エージェントが起動するすべてのツールはデーモンの許可を使います。Homebrew 版 CLI のバイナリは固定の ID で署名されていないため、macOS は許可をそのビルドと解決後のパス（例: `/opt/homebrew/Cellar/multica/<version>/bin/multica`）に結び付けます。アップグレード後、macOS は新しいバイナリを別のアプリとして扱い、再び許可を求めます。誰かが応答するまでファイルアクセスはブロックされ、デーモンは許可ダイアログが待機中であることを検知できません。
 

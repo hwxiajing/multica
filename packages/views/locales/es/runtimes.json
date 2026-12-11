@@ -26,9 +26,6 @@
     "add": "Añadir runtime",
     "add_menu": {
       "machines": "Máquinas",
-      "this_computer": "Este ordenador",
-      "this_computer_connected": "Conectado · {{name}}",
-      "this_computer_download": "Descarga la app de escritorio para conectarlo",
       "other_machine": "Otra máquina o servidor",
       "other_machine_hint": "Ejecuta dos comandos en esa máquina",
       "cloud_services": "Servicios en la nube",
@@ -52,9 +49,6 @@
       }
     },
     "rows": {
-      "this_computer_title": "Ejecutar en este ordenador",
-      "this_computer_hint": "Descarga la app de escritorio e inicia sesión. Claude Code, Codex y otras CLI de este ordenador aparecerán aquí automáticamente",
-      "download_desktop": "Descargar escritorio",
       "add_machine_title": "Añadir otra máquina o servidor",
       "add_machine_hint": "Ejecuta dos comandos en esa máquina para que los agentes puedan usar las CLI instaladas allí",
       "view_commands": "Ver comandos",
@@ -689,8 +683,8 @@
     "description": "Un runtime es donde los agentes realizan su trabajo: tu ordenador, un servidor o un servicio en la nube.",
     "slides": {
       "local": {
-        "title": "Este ordenador se conecta por sí solo",
-        "description": "Descarga la app de escritorio e inicia sesión. Claude Code, Codex y las demás CLI de este ordenador aparecen automáticamente."
+        "title": "Este ordenador, dos comandos",
+        "description": "Pulsa «Añadir runtime» y sigue los dos comandos del diálogo. Claude Code, Codex y las demás CLI de este ordenador aparecen automáticamente."
       },
       "remote": {
         "title": "Otra máquina, dos comandos",
@@ -702,7 +696,7 @@
       }
     },
     "art": {
-      "this_computer": "Este ordenador · App de escritorio",
+      "this_computer": "Este ordenador · CLI",
       "detected": "Herramientas detectadas",
       "run_there": "Ejecutar en esa máquina",
       "connected": "{{name}} conectado a Multica"

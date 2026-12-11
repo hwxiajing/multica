@@ -45,7 +45,7 @@ export function LocaleProvider({
   const t = useMemo(() => createLandingDict(locale), [locale]);
 
   // The layout holding this provider survives client navigations, so a move
-  // between /download and /zh/download (back and forward included) re-reads
+  // between /pricing and /zh/pricing (back and forward included) re-reads
   // the language from the address bar.
   useEffect(() => {
     setLocaleState((current) => localeForPath(window.location.pathname, current));

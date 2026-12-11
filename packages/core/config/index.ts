@@ -12,6 +12,7 @@ interface ConfigState {
   allowSignup: boolean;
   googleClientId: string;
   gitcodeClientId: string;
+  releaseRepo: string;
   daemonServerUrl: string;
   daemonAppUrl: string;
   daemonConfigStatus: DaemonConfigStatus;
@@ -59,6 +60,7 @@ interface ConfigState {
     allowSignup: boolean;
     googleClientId?: string;
     gitcodeClientId?: string;
+    releaseRepo?: string;
     workspaceCreationDisabled?: boolean;
     vcsIntegrationAvailable?: boolean;
   }) => void;
@@ -85,6 +87,7 @@ export const configStore = createStore<ConfigState>((set) => ({
   allowSignup: true,
   googleClientId: "",
   gitcodeClientId: "",
+  releaseRepo: "",
   daemonServerUrl: "",
   daemonAppUrl: "",
   daemonConfigStatus: "loading",
@@ -105,6 +108,7 @@ export const configStore = createStore<ConfigState>((set) => ({
     allowSignup,
     googleClientId = "",
     gitcodeClientId = "",
+    releaseRepo = "",
     workspaceCreationDisabled = false,
     vcsIntegrationAvailable = false,
   }) =>
@@ -112,6 +116,7 @@ export const configStore = createStore<ConfigState>((set) => ({
       allowSignup,
       googleClientId,
       gitcodeClientId,
+      releaseRepo,
       workspaceCreationDisabled,
       vcsIntegrationAvailable,
     }),

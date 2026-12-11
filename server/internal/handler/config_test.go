@@ -707,3 +707,14 @@ func TestGetConfigReportsTheThemeStore(t *testing.T) {
 		t.Fatalf("theme_store_enabled: want true, got %s", raw)
 	}
 }
+
+func TestGetConfigReportsReleaseRepo(t *testing.T) {
+	t.Setenv("MULTICA_RELEASE_REPO", " owner/repo ")
+
+	req := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+	var cfg AppConfig
+	testutil.Call(t, testHandler.GetConfig, req).Want(http.StatusOK).JSON(&cfg)
+	if cfg.ReleaseRepo != "owner/repo" {
+		t.Fatalf("release_repo: want owner/repo, got %q", cfg.ReleaseRepo)
+	}
+}
