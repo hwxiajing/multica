@@ -132,12 +132,14 @@ Claude Code、Codex、Cursor 都行。Multica 负责驱动它们，但不替你�
 <br/>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash -s -- --with-server
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash -s -- --with-server
 multica setup self-host
 ```
 
-Windows 上先设 `$env:MULTICA_MODE="with-server"`，再跑 PowerShell 安装脚本：
-`irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex`。
+`<owner>/<repo>` 是 CLI 发布包所在的 GitHub 仓库。
+
+Windows 上先设 `$env:MULTICA_MODE="with-server"` 和 `$env:MULTICA_RELEASE_REPO="<owner>/<repo>"`，再跑 PowerShell 安装脚本：
+`irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex`。
 
 这会拉取 GHCR 上的官方镜像，需要 Docker。详见[自托管快速上手](https://multica.ai/docs/zh/self-host-quickstart)。
 如果你选的 GHCR 标签还没发布，可以在代码目录里跑 `make selfhost-build` 兜底。

@@ -32,7 +32,7 @@ AI 代理在你連線的電腦上執行工作。開啟側邊欄 **AI 團隊** �
 <Tab value="macOS / Linux">
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 multica setup
 ```
 
@@ -40,7 +40,7 @@ multica setup
 <Tab value="Windows">
 
 ```powershell
-irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
+$env:MULTICA_RELEASE_REPO='<owner>/<repo>'; irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex
 multica setup
 ```
 

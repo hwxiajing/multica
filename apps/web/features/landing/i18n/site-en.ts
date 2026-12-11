@@ -31,10 +31,10 @@ export const enSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogDescription: "Tell us about your team. We’ll respond within three business days.",
     },
     download: {
-      title: "Download Multica",
-      description: "Download Multica for macOS, Windows, or Linux — or install the CLI for servers and remote dev boxes.",
-      ogTitle: "Download Multica",
-      ogDescription: "Get the Multica desktop app with a bundled daemon, or install the CLI for servers and remote dev boxes.",
+      title: "Download the Multica CLI",
+      description: "Download the Multica CLI for macOS, Windows, or Linux.",
+      ogTitle: "Download the Multica CLI",
+      ogDescription: "Get the Multica CLI, with the agent daemon built in, for macOS, Windows, and Linux.",
     },
     licensing: {
       title: "Licensing",
@@ -105,8 +105,6 @@ export const enSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       headlineSuffix: " into a teammate.",
       lead: "One workspace for your team and its agents: assign the work, track it, and review it. You stay in control.",
       download: "Download",
-      downloadFor: "Download for {os}",
-      alsoFor: "Also for {platforms}",
       bookDemo: "Book a demo",
       workflowGroup: "Workflow",
       workflows: {

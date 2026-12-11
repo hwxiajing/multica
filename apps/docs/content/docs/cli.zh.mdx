@@ -10,17 +10,13 @@ Multica CLI 既负责连接本机运行时，也可以在终端中管理工作�
 
 ## 安装
 
+安装命令可以从你的 Multica 部署的**运行时**页面复制。`<owner>/<repo>` 是该部署获取 CLI 发布包的 GitHub 仓库，页面上显示的命令已经填好了它：
+
 <Tabs groupId="os" persist items={["macOS / Linux", "Windows"]}>
 <Tab value="macOS / Linux">
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
-```
-
-安装了 Homebrew 时也可以运行：
-
-```bash
-brew install multica-ai/tap/multica
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 ```
 
 </Tab>
@@ -29,7 +25,7 @@ brew install multica-ai/tap/multica
 在 PowerShell 中运行：
 
 ```powershell
-irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
+$env:MULTICA_RELEASE_REPO='<owner>/<repo>'; irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex
 ```
 
 </Tab>

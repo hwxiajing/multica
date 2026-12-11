@@ -32,7 +32,7 @@ Web（[multica.ai](https://multica.ai)）または [Multica Desktop](https://mul
 <Tab value="macOS / Linux">
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 multica setup
 ```
 
@@ -40,7 +40,7 @@ multica setup
 <Tab value="Windows">
 
 ```powershell
-irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
+$env:MULTICA_RELEASE_REPO='<owner>/<repo>'; irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex
 multica setup
 ```
 

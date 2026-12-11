@@ -1483,6 +1483,11 @@ describe("AppConfigSchema cdn_signed drift", () => {
     expect(AppConfigSchema.parse({ server_version: "1.2.3" }).server_version).toBe("1.2.3");
     expect(AppConfigSchema.parse({}).server_version).toBeUndefined();
   });
+
+  it("parses release_repo and leaves it undefined when the server omits it", () => {
+    expect(AppConfigSchema.parse({ release_repo: "owner/repo" }).release_repo).toBe("owner/repo");
+    expect(AppConfigSchema.parse({}).release_repo).toBeUndefined();
+  });
 });
 
 describe("InboxUnreadSummarySchema", () => {

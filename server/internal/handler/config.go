@@ -122,6 +122,11 @@ type AppConfig struct {
 	// which is continuously deployed so its users can't act on the version —
 	// and empty for dev builds that aren't stamped via -X main.version.
 	ServerVersion string `json:"server_version,omitempty"`
+
+	// ReleaseRepo is the "owner/repo" GitHub repository the web UI's CLI
+	// install commands, download page, update notice and `multica update`
+	// read releases from (MULTICA_RELEASE_REPO).
+	ReleaseRepo string `json:"release_repo,omitempty"`
 }
 
 // GetConfig is mounted on the public (unauthenticated) route group because
@@ -142,6 +147,7 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 		GoogleClientID:                     os.Getenv("GOOGLE_CLIENT_ID"),
 		GitcodeClientID:                    os.Getenv("GITCODE_CLIENT_ID"),
 		WorkspaceCreationDisabled:          os.Getenv("DISABLE_WORKSPACE_CREATION") == "true",
+		ReleaseRepo:                        strings.TrimSpace(os.Getenv("MULTICA_RELEASE_REPO")),
 	}
 	if h.Storage != nil {
 		config.CdnDomain = h.Storage.CdnDomain()

@@ -10,24 +10,26 @@ import {
 } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
 import { api, ApiError } from "@multica/core/api";
+import { useConfigStore } from "@multica/core/config";
 import type { RuntimeUpdate, RuntimeUpdateStatus } from "@multica/core/types";
 import { useT } from "../../i18n";
 
-const GITHUB_RELEASES_URL =
-  "https://api.github.com/repos/multica-ai/multica/releases/latest";
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 let cachedLatestVersion: string | null = null;
 let cachedAt = 0;
 
-async function fetchLatestVersion(): Promise<string | null> {
+async function fetchLatestVersion(repo: string): Promise<string | null> {
   if (cachedLatestVersion && Date.now() - cachedAt < CACHE_TTL_MS) {
     return cachedLatestVersion;
   }
   try {
-    const resp = await fetch(GITHUB_RELEASES_URL, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
+    const resp = await fetch(
+      `https://api.github.com/repos/${repo}/releases/latest`,
+      {
+        headers: { Accept: "application/vnd.github+json" },
+      },
+    );
     if (!resp.ok) return null;
     const data = await resp.json();
     cachedLatestVersion = data.tag_name ?? null;
@@ -139,6 +141,7 @@ export function UpdateSection({
 }: UpdateSectionProps) {
   const { t } = useT("runtimes");
   const isManaged = launchedBy === "desktop";
+  const releaseRepo = useConfigStore((state) => state.releaseRepo);
   const [latestVersion, setLatestVersion] = useState<string | null>(null);
   // The machine's update as the server last reported it.
   const [update, setUpdate] = useState<RuntimeUpdate | null>(null);
@@ -148,8 +151,9 @@ export function UpdateSection({
 
   // Fetch latest version on mount.
   useEffect(() => {
-    fetchLatestVersion().then(setLatestVersion);
-  }, []);
+    if (!releaseRepo) return;
+    fetchLatestVersion(releaseRepo).then(setLatestVersion);
+  }, [releaseRepo]);
 
   // A reload, or another runtime of the same daemon, picks up the queue.
   // Switching machines replaces whatever the previous one showed.

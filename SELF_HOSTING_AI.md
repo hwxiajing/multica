@@ -5,14 +5,15 @@ This document is designed for AI agents to execute. Follow these steps exactly t
 ## Prerequisites
 
 - Docker and Docker Compose installed
-- Homebrew installed (for CLI)
 - At least one AI agent CLI on PATH: `claude` or `codex`
 
 ## Install
 
+`<owner>/<repo>` in the commands below is the GitHub repository the deployment takes CLI releases from.
+
 ```bash
 # Install CLI + provision self-host server
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash -s -- --with-server
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash -s -- --with-server
 
 # Configure CLI for localhost, authenticate, and start daemon
 multica setup self-host
@@ -31,7 +32,7 @@ Wait for the server output `✓ Multica server is running and CLI is ready!` bef
 git clone https://github.com/multica-ai/multica.git
 cd multica
 make selfhost
-brew install multica-ai/tap/multica
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 multica setup self-host
 ```
 

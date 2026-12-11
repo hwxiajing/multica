@@ -10,57 +10,60 @@ function asset(name: string) {
 }
 
 describe("parseReleaseAssets", () => {
-  it("keeps both Apple Silicon and Intel macOS installers", () => {
+  it("keeps one CLI archive per platform and architecture", () => {
     const assets = parseReleaseAssets([
-      asset("multica-desktop-0.4.2-mac-arm64.dmg"),
-      asset("multica-desktop-0.4.2-mac-arm64.zip"),
-      asset("multica-desktop-0.4.2-mac-x64.dmg"),
-      asset("multica-desktop-0.4.2-mac-x64.zip"),
-      asset("multica-desktop-0.4.2-mac-x64.dmg.blockmap"),
-      asset("latest-x64-mac.yml"),
+      asset("multica-cli-0.4.2-darwin-arm64.tar.gz"),
+      asset("multica-cli-0.4.2-darwin-amd64.tar.gz"),
+      asset("multica-cli-0.4.2-windows-amd64.zip"),
+      asset("checksums.txt"),
     ]);
 
     expect(assets).toEqual({
-      macArm64Dmg:
-        "https://github.test/releases/multica-desktop-0.4.2-mac-arm64.dmg",
-      macArm64Zip:
-        "https://github.test/releases/multica-desktop-0.4.2-mac-arm64.zip",
-      macX64Dmg:
-        "https://github.test/releases/multica-desktop-0.4.2-mac-x64.dmg",
-      macX64Zip:
-        "https://github.test/releases/multica-desktop-0.4.2-mac-x64.zip",
+      macArm64: "https://github.test/releases/multica-cli-0.4.2-darwin-arm64.tar.gz",
+      macX64: "https://github.test/releases/multica-cli-0.4.2-darwin-amd64.tar.gz",
+      winX64: "https://github.test/releases/multica-cli-0.4.2-windows-amd64.zip",
     });
+  });
+
+  it("accepts a version that carries a pre-release suffix", () => {
+    const assets = parseReleaseAssets([asset("multica-cli-0.11.1-fork.20261211-linux-arm64.tar.gz")]);
+
+    expect(assets).toEqual({
+      linuxArm64: "https://github.test/releases/multica-cli-0.11.1-fork.20261211-linux-arm64.tar.gz",
+    });
+  });
+
+  it("ignores other files in the release", () => {
+    const assets = parseReleaseAssets([
+      asset("multica-cli-0.4.2-darwin-x86_64.tar.gz"),
+      asset("multica-desktop-0.4.2-mac-arm64.dmg"),
+      asset("multica_linux_arm64.tar.gz"),
+    ]);
+
+    expect(assets).toEqual({});
   });
 });
 
-/** Every artifact name a finished release publishes, in real-world form —
- *  note Linux arch varies by format (x86_64 for AppImage/rpm, amd64 for
- *  deb; aarch64 for rpm, arm64 for the rest). */
-const ALL_ARTIFACT_NAMES = [
-  "multica-desktop-0.4.27-mac-arm64.dmg",
-  "multica-desktop-0.4.27-mac-arm64.zip",
-  "multica-desktop-0.4.27-mac-x64.dmg",
-  "multica-desktop-0.4.27-mac-x64.zip",
-  "multica-desktop-0.4.27-windows-x64.exe",
-  "multica-desktop-0.4.27-windows-arm64.exe",
-  "multica-desktop-0.4.27-linux-x86_64.AppImage",
-  "multica-desktop-0.4.27-linux-amd64.deb",
-  "multica-desktop-0.4.27-linux-x86_64.rpm",
-  "multica-desktop-0.4.27-linux-arm64.AppImage",
-  "multica-desktop-0.4.27-linux-arm64.deb",
-  "multica-desktop-0.4.27-linux-aarch64.rpm",
+/** Every archive name a finished release publishes. */
+const ALL_ARCHIVE_NAMES = [
+  "multica-cli-0.4.27-darwin-arm64.tar.gz",
+  "multica-cli-0.4.27-darwin-amd64.tar.gz",
+  "multica-cli-0.4.27-windows-amd64.zip",
+  "multica-cli-0.4.27-windows-arm64.zip",
+  "multica-cli-0.4.27-linux-amd64.tar.gz",
+  "multica-cli-0.4.27-linux-arm64.tar.gz",
 ];
 
 describe("hasCompleteAssetSet", () => {
-  it("accepts a release carrying all twelve desktop artifacts", () => {
-    const assets = parseReleaseAssets(ALL_ARTIFACT_NAMES.map(asset));
+  it("accepts a release carrying all six CLI archives", () => {
+    const assets = parseReleaseAssets(ALL_ARCHIVE_NAMES.map(asset));
     expect(hasCompleteAssetSet(assets)).toBe(true);
   });
 
-  it("rejects a release missing any single artifact", () => {
-    for (const dropped of ALL_ARTIFACT_NAMES) {
+  it("rejects a release missing any single archive", () => {
+    for (const dropped of ALL_ARCHIVE_NAMES) {
       const assets = parseReleaseAssets(
-        ALL_ARTIFACT_NAMES.filter((n) => n !== dropped).map(asset),
+        ALL_ARCHIVE_NAMES.filter((n) => n !== dropped).map(asset),
       );
       expect(hasCompleteAssetSet(assets), `missing ${dropped}`).toBe(false);
     }
@@ -72,14 +75,14 @@ describe("hasCompleteAssetSet", () => {
 });
 
 describe("parseReleaseAssetSizes", () => {
-  it("keys sizes like the asset map and skips auxiliary files", () => {
+  it("keys sizes like the asset map and skips other files", () => {
     const sizes = parseReleaseAssetSizes([
-      { ...asset("multica-desktop-0.8.1-mac-arm64.dmg"), size: 248_000_000 },
-      { ...asset("multica-desktop-0.8.1-linux-x86_64.AppImage"), size: 249_000_000 },
-      { ...asset("multica-desktop-0.8.1-mac-arm64.dmg.blockmap"), size: 260_000 },
-      asset("multica-desktop-0.8.1-windows-x64.exe"),
+      { ...asset("multica-cli-0.8.1-darwin-arm64.tar.gz"), size: 24_800_000 },
+      { ...asset("multica-cli-0.8.1-linux-amd64.tar.gz"), size: 24_900_000 },
+      { ...asset("checksums.txt"), size: 600 },
+      asset("multica-cli-0.8.1-windows-amd64.zip"),
     ]);
 
-    expect(sizes).toEqual({ macArm64Dmg: 248_000_000, linuxAmd64AppImage: 249_000_000 });
+    expect(sizes).toEqual({ macArm64: 24_800_000, linuxAmd64: 24_900_000 });
   });
 });

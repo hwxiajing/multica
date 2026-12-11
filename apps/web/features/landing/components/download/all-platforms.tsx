@@ -5,44 +5,35 @@ import { useLocale } from "../../i18n";
 import { SiteTextLink, focusRing } from "../../site/primitives";
 import { osOf, platformOf, type PlatformKey } from "../../utils/download-target";
 import type { DownloadAssets, DownloadKey } from "../../utils/parse-release-assets";
-import { DownloadLink } from "./download-link";
 import { OSIcon } from "./os-icons";
 
-export const ALL_RELEASES_URL = "https://github.com/multica-ai/multica/releases";
+type FormatLabel = "formatTarGz" | "formatZip";
 
-type FormatLabel = "formatDmg" | "formatZip" | "formatExe" | "formatAppImage" | "formatDeb" | "formatRpm";
-
-const ROWS: { platform: PlatformKey; formats: [DownloadKey, FormatLabel][] }[] = [
-  { platform: "macArm64", formats: [["macArm64Dmg", "formatDmg"], ["macArm64Zip", "formatZip"]] },
-  { platform: "macX64", formats: [["macX64Dmg", "formatDmg"], ["macX64Zip", "formatZip"]] },
-  { platform: "winX64", formats: [["winX64Exe", "formatExe"]] },
-  { platform: "winArm64", formats: [["winArm64Exe", "formatExe"]] },
-  {
-    platform: "linuxX64",
-    formats: [["linuxAmd64AppImage", "formatAppImage"], ["linuxAmd64Deb", "formatDeb"], ["linuxAmd64Rpm", "formatRpm"]],
-  },
-  {
-    platform: "linuxArm64",
-    formats: [["linuxArm64AppImage", "formatAppImage"], ["linuxArm64Deb", "formatDeb"], ["linuxArm64Rpm", "formatRpm"]],
-  },
+const ROWS: { platform: PlatformKey; archive: DownloadKey; format: FormatLabel }[] = [
+  { platform: "macArm64", archive: "macArm64", format: "formatTarGz" },
+  { platform: "macX64", archive: "macX64", format: "formatTarGz" },
+  { platform: "winX64", archive: "winX64", format: "formatZip" },
+  { platform: "winArm64", archive: "winArm64", format: "formatZip" },
+  { platform: "linuxX64", archive: "linuxAmd64", format: "formatTarGz" },
+  { platform: "linuxArm64", archive: "linuxArm64", format: "formatTarGz" },
 ];
 
 const FORMAT_CHIP =
   "inline-flex h-7 items-center rounded-site-inner border px-2.5 font-site-mono text-[0.75rem] transition-colors";
 
 /**
- * Every build of the release, one row per OS and architecture. The
- * visitor's own platform is marked, and each format downloads directly.
+ * Every CLI archive of the release, one row per OS and architecture. The
+ * visitor's own platform is marked, and each archive downloads directly.
  */
 export function AllPlatforms({
   assets,
   current,
-  onStart,
+  releasesUrl,
 }: {
   assets: DownloadAssets;
-  /** The installer offered as this visitor's main download. */
+  /** The archive offered as this visitor's main download. */
   current?: DownloadKey;
-  onStart?: (key: DownloadKey) => void;
+  releasesUrl: string | null;
 }) {
   const { t } = useLocale();
   const d = t.download.allPlatforms;
@@ -58,14 +49,17 @@ export function AllPlatforms({
         <h2 id="all-platforms-title" className="text-site-small text-site-ink">
           {d.title}
         </h2>
-        <SiteTextLink href={ALL_RELEASES_URL} external className="text-site-small text-site-muted hover:text-site-ink">
-          {d.allReleases}
-        </SiteTextLink>
+        {releasesUrl ? (
+          <SiteTextLink href={releasesUrl} external className="text-site-small text-site-muted hover:text-site-ink">
+            {d.allReleases}
+          </SiteTextLink>
+        ) : null}
       </div>
       <ul>
-        {ROWS.map(({ platform, formats }) => {
+        {ROWS.map(({ platform, archive, format }) => {
           const [osName, arch] = t.download.platforms[platform].split(" · ");
           const isCurrent = platform === currentPlatform;
+          const href = assets[archive];
           return (
             <li
               key={platform}
@@ -74,7 +68,7 @@ export function AllPlatforms({
                 isCurrent && "bg-site-sunken",
               )}
             >
-              <OSIcon os={osOf(formats[0]![0])} size={16} className="shrink-0 text-site-ink-secondary" aria-hidden />
+              <OSIcon os={osOf(archive)} size={16} className="shrink-0 text-site-ink-secondary" aria-hidden />
               <span className="flex min-w-fit flex-1 items-center gap-1.5 text-site-small">
                 <span className="text-site-ink">{osName}</span>
                 <span className="text-site-muted">{arch}</span>
@@ -84,35 +78,26 @@ export function AllPlatforms({
                   </span>
                 ) : null}
               </span>
-              <span className="flex gap-1.5">
-                {formats.map(([key, label]) => {
-                  const href = assets[key];
-                  return href ? (
-                    <DownloadLink
-                      key={key}
-                      downloadKey={key}
-                      href={href}
-                      onStart={onStart}
-                      className={cn(
-                        FORMAT_CHIP,
-                        "border-site-line bg-site-surface text-site-ink-secondary hover:border-site-line-strong hover:text-site-ink",
-                        focusRing,
-                      )}
-                    >
-                      {d[label]}
-                    </DownloadLink>
-                  ) : (
-                    <span
-                      key={key}
-                      aria-disabled="true"
-                      title={d.unavailable}
-                      className={cn(FORMAT_CHIP, "cursor-not-allowed border-site-rule text-site-faint")}
-                    >
-                      {d[label]}
-                    </span>
-                  );
-                })}
-              </span>
+              {href ? (
+                <a
+                  href={href}
+                  className={cn(
+                    FORMAT_CHIP,
+                    "border-site-line bg-site-surface text-site-ink-secondary hover:border-site-line-strong hover:text-site-ink",
+                    focusRing,
+                  )}
+                >
+                  {d[format]}
+                </a>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  title={d.unavailable}
+                  className={cn(FORMAT_CHIP, "cursor-not-allowed border-site-rule text-site-faint")}
+                >
+                  {d[format]}
+                </span>
+              )}
             </li>
           );
         })}

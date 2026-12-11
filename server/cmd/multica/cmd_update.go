@@ -23,46 +23,36 @@ func init() {
 	updateCmd.Flags().DurationVar(&updateDownloadTimeout, "download-timeout", cli.DefaultUpdateDownloadTimeout, "Maximum time to wait for the release archive download")
 }
 
-func runUpdate(_ *cobra.Command, _ []string) error {
+func runUpdate(cmd *cobra.Command, _ []string) error {
 	if updateDownloadTimeout <= 0 {
 		return fmt.Errorf("download timeout must be greater than zero")
 	}
 
+	cfg, err := cli.LoadCLIConfigForProfile(resolveProfile(cmd))
+	if err != nil {
+		return err
+	}
+	repo, err := cli.ReleaseRepoForServer(cfg.ServerURL)
+	if err != nil {
+		return err
+	}
+
 	fmt.Fprintf(os.Stderr, "Current version: %s (commit: %s, built: %s)\n", version, commit, date)
 
-	// Check the configured release source.
-	latest, err := cli.FetchLatestRelease()
+	latest, err := cli.FetchLatestRelease(repo)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: could not check latest version: %v\n", err)
-	} else {
-		latestVer := strings.TrimPrefix(latest.TagName, "v")
-		currentVer := strings.TrimPrefix(version, "v")
-		if currentVer == latestVer {
-			fmt.Fprintln(os.Stderr, "Already up to date.")
-			return nil
-		}
-		fmt.Fprintf(os.Stderr, "Latest version:  %s\n\n", latest.TagName)
+		return fmt.Errorf("could not check the latest version: %w", err)
 	}
-
-	// Detect installation method and update accordingly.
-	if cli.IsBrewInstall() {
-		fmt.Fprintln(os.Stderr, "Updating via Homebrew...")
-		output, err := cli.UpdateViaBrew()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "%s\n", output)
-			return fmt.Errorf("brew upgrade failed: %w\nYou can try manually: brew upgrade multica-ai/tap/multica", err)
-		}
-		fmt.Fprintln(os.Stderr, "Update complete.")
+	latestVer := strings.TrimPrefix(latest.TagName, "v")
+	currentVer := strings.TrimPrefix(version, "v")
+	if currentVer == latestVer {
+		fmt.Fprintln(os.Stderr, "Already up to date.")
 		return nil
 	}
+	fmt.Fprintf(os.Stderr, "Latest version:  %s\n\n", latest.TagName)
 
-	// Not installed via brew — download the binary from the configured release source.
-	if latest == nil {
-		return fmt.Errorf("could not determine latest version; check the configured release source")
-	}
-	targetVersion := latest.TagName
-	fmt.Fprintf(os.Stderr, "Downloading %s from the configured release source...\n", targetVersion)
-	output, err := cli.UpdateViaDownloadWithTimeout(targetVersion, updateDownloadTimeout)
+	fmt.Fprintf(os.Stderr, "Downloading %s from %s...\n", latest.TagName, repo)
+	output, err := cli.UpdateViaDownloadWithTimeout(repo, latest.TagName, updateDownloadTimeout)
 	if err != nil {
 		return fmt.Errorf("update failed: %w", err)
 	}

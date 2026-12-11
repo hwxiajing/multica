@@ -7,6 +7,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@multica/ui/components/ui/tabs";
+import { useConfigStore } from "@multica/core/config";
 
 /**
  * The Multica CLI install commands, one per platform family.
@@ -16,15 +17,25 @@ import {
  * commands from here instead of each hardcoding a string, which is how Windows
  * silently went missing from all of them while scripts/install.ps1 sat in the
  * repo. The scripts' own headers are the source of truth.
+ *
+ * The commands are built at render time from the release repository the
+ * server publishes via /api/config (release_repo): the scripts come from that
+ * repository's main branch and the env var passes the repository on to them.
  */
-export const CLI_INSTALL_COMMANDS = {
-  macosLinux:
-    "curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash",
-  windows:
-    "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex",
-} as const;
+export type CliInstallPlatform = "macosLinux" | "windows";
 
-export type CliInstallPlatform = keyof typeof CLI_INSTALL_COMMANDS;
+/**
+ * The install commands for the release repository this deployment serves.
+ * Empty until the server's config has loaded.
+ */
+export function useCliInstallCommands(): Record<CliInstallPlatform, string> {
+  const repo = useConfigStore((s) => s.releaseRepo);
+  if (!repo) return { macosLinux: "", windows: "" };
+  return {
+    macosLinux: `curl -fsSL https://raw.githubusercontent.com/${repo}/main/scripts/install.sh | MULTICA_RELEASE_REPO=${repo} bash`,
+    windows: `$env:MULTICA_RELEASE_REPO='${repo}'; irm https://raw.githubusercontent.com/${repo}/main/scripts/install.ps1 | iex`,
+  };
+}
 
 /** Tab order. macOS / Linux stays first so the default matches the old single command. */
 const PLATFORMS = [
@@ -58,6 +69,7 @@ export function CliInstallCommand({
   classNames?: { list?: string; trigger?: string };
   children: (command: string) => ReactNode;
 }) {
+  const commands = useCliInstallCommands();
   return (
     <Tabs defaultValue={PLATFORMS[0]}>
       <TabsList
@@ -77,7 +89,7 @@ export function CliInstallCommand({
       </TabsList>
       {PLATFORMS.map((platform) => (
         <TabsContent key={platform} value={platform}>
-          {children(CLI_INSTALL_COMMANDS[platform])}
+          {children(commands[platform])}
         </TabsContent>
       ))}
     </Tabs>

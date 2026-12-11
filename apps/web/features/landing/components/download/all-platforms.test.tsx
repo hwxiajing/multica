@@ -6,11 +6,11 @@ import { AllPlatforms } from "./all-platforms";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../i18n", () => ({ useLocale: () => ({ t: { download: createEnDict().download } }) }));
 
+const RELEASES_URL = "https://github.com/owner/repo/releases";
+
 const ASSETS = {
-  macArm64Dmg: "https://downloads.test/mac-arm64.dmg",
-  macArm64Zip: "https://downloads.test/mac-arm64.zip",
-  macX64Dmg: "https://downloads.test/mac-x64.dmg",
-  macX64Zip: "https://downloads.test/mac-x64.zip",
+  macArm64: "https://downloads.test/multica-cli-0.8.1-darwin-arm64.tar.gz",
+  macX64: "https://downloads.test/multica-cli-0.8.1-darwin-amd64.tar.gz",
 };
 
 function row(arch: string) {
@@ -18,16 +18,16 @@ function row(arch: string) {
 }
 
 describe("AllPlatforms", () => {
-  it("lists Intel macOS downloads separately from Apple Silicon", () => {
-    render(<AllPlatforms assets={ASSETS} />);
+  it("links each platform to its CLI archive and points at the releases page", () => {
+    render(<AllPlatforms assets={ASSETS} releasesUrl={RELEASES_URL} />);
 
     const intel = within(row("Intel"));
-    expect(intel.getByRole("link", { name: ".dmg" })).toHaveAttribute("href", ASSETS.macX64Dmg);
-    expect(intel.getByRole("link", { name: ".zip" })).toHaveAttribute("href", ASSETS.macX64Zip);
+    expect(intel.getByRole("link", { name: ".tar.gz" })).toHaveAttribute("href", ASSETS.macX64);
+    expect(screen.getByRole("link", { name: "All releases" })).toHaveAttribute("href", RELEASES_URL);
   });
 
-  it("marks the visitor's platform and disables formats the release lacks", () => {
-    render(<AllPlatforms assets={ASSETS} current="macArm64Dmg" />);
+  it("marks the visitor's platform and disables archives the release lacks", () => {
+    render(<AllPlatforms assets={ASSETS} current="macArm64" releasesUrl={RELEASES_URL} />);
 
     expect(within(row("Apple Silicon")).getByText("This computer")).toBeInTheDocument();
     expect(within(row("Intel")).queryByText("This computer")).toBeNull();

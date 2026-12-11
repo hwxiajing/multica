@@ -10,17 +10,13 @@ Multica CLI는 로컬 런타임을 연결할 뿐 아니라 터미널에서 워�
 
 ## 설치
 
+설치 명령은 사용 중인 Multica 배포의 **런타임** 페이지에서 복사하세요. `<owner>/<repo>`는 해당 배포가 CLI 릴리스를 가져오는 GitHub 저장소이며, 페이지에 표시되는 명령에는 이미 채워져 있습니다.
+
 <Tabs groupId="os" persist items={["macOS / Linux", "Windows"]}>
 <Tab value="macOS / Linux">
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
-```
-
-Homebrew가 설치되어 있다면 다음 명령도 사용할 수 있습니다.
-
-```bash
-brew install multica-ai/tap/multica
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 ```
 
 </Tab>
@@ -29,7 +25,7 @@ brew install multica-ai/tap/multica
 PowerShell에서 실행합니다.
 
 ```powershell
-irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
+$env:MULTICA_RELEASE_REPO='<owner>/<repo>'; irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex
 ```
 
 </Tab>

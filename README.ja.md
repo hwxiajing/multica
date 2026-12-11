@@ -136,12 +136,14 @@ Multica はそれらを呼び出して動かしますが、CLI 自体は同梱�
 <br/>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash -s -- --with-server
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash -s -- --with-server
 multica setup self-host
 ```
 
-Windows では、`$env:MULTICA_MODE="with-server"` を設定してから、PowerShell インストーラーを実行してください。
-`irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex`
+`<owner>/<repo>` は CLI のリリースを取得する GitHub リポジトリです。
+
+Windows では、`$env:MULTICA_MODE="with-server"` と `$env:MULTICA_RELEASE_REPO="<owner>/<repo>"` を設定してから、PowerShell インストーラーを実行してください。
+`irm https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.ps1 | iex`
 
 GHCR から公式イメージを取得するため、Docker が必要です。詳しくは[セルフホストガイド](SELF_HOSTING.md)を
 ご覧ください。指定した GHCR タグがまだ公開されていない場合は、

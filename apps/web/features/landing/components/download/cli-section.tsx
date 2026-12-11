@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import { Check, Copy } from "@multica/ui/icons";
+import { useDaemonSetupCommands } from "@multica/core/runtimes";
 import { CliInstallCommand } from "@multica/views/common/cli-install-command";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import { useLocale } from "../../i18n";
 import { Container, Eyebrow, focusRing } from "../../site/primitives";
-
-const SETUP_CMD = "multica setup";
 
 /**
  * The landing palette bypasses the product tokens, so the shared platform
@@ -21,13 +20,14 @@ const PLATFORM_TABS = {
 };
 
 /**
- * For servers and remote dev boxes: the CLI runs the same daemon as the
- * desktop app. The install command carries the platform switch, since
- * install.sh and install.ps1 differ.
+ * For servers and remote dev boxes: the CLI runs the same daemon there. The
+ * install command carries the platform switch, since install.sh and
+ * install.ps1 differ.
  */
 export function CliSection() {
   const { t } = useLocale();
   const d = t.download.cli;
+  const commands = useDaemonSetupCommands();
 
   return (
     <section id="cli" className="border-t border-site-rule py-site-section">
@@ -44,7 +44,7 @@ export function CliSection() {
           >
             {(cmd) => <CommandRow label={d.installLabel} cmd={cmd} />}
           </CliInstallCommand>
-          <CommandRow label={d.startLabel} cmd={SETUP_CMD} />
+          {commands.status === "ready" ? <CommandRow label={d.startLabel} cmd={commands.setupCmd} /> : null}
         </div>
       </Container>
     </section>

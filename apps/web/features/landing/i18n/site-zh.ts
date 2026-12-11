@@ -29,10 +29,10 @@ export const zhSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogDescription: "介绍一下你的团队，我们会在三个工作日内回复。",
     },
     download: {
-      title: "下载 Multica",
-      description: "下载适用于 macOS、Windows 或 Linux 的 Multica，或在服务器和远程开发机上安装 CLI。",
-      ogTitle: "下载 Multica",
-      ogDescription: "获取自带守护进程的 Multica 桌面应用，或在服务器和远程开发机上安装 CLI。",
+      title: "下载 Multica CLI",
+      description: "下载适用于 macOS、Windows 或 Linux 的 Multica CLI。",
+      ogTitle: "下载 Multica CLI",
+      ogDescription: "获取内置智能体守护进程的 Multica CLI，支持 macOS、Windows 和 Linux。",
     },
     licensing: {
       title: "许可协议",
@@ -101,8 +101,6 @@ export const zhSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       headlineSuffix: " 成为你的队友。",
       lead: "你的团队和智能体共用一个工作空间：分派任务、跟进进度、审核结果，主动权始终在你手里。",
       download: "下载",
-      downloadFor: "下载 {os} 版",
-      alsoFor: "其他版本：{platforms}",
       bookDemo: "预约演示",
       workflowGroup: "工作流",
       workflows: {

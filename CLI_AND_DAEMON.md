@@ -4,16 +4,16 @@ The `multica` CLI connects your local machine to Multica. It handles authenticat
 
 ## Installation
 
-### Homebrew (macOS/Linux)
+Install the CLI with the command shown on the **Runtimes** page of your Multica deployment. `<owner>/<repo>` is the GitHub repository the deployment takes CLI releases from, and the command shown there has it filled in:
 
 ```bash
-brew install multica-ai/tap/multica
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | MULTICA_RELEASE_REPO=<owner>/<repo> bash
 ```
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/multica-ai/multica.git
+git clone https://github.com/<owner>/<repo>.git
 cd multica
 make build
 cp server/bin/multica /usr/local/bin/multica
@@ -22,16 +22,10 @@ cp server/bin/multica /usr/local/bin/multica
 ### Update
 
 ```bash
-brew upgrade multica-ai/tap/multica
-```
-
-For install script or manual installs, use:
-
-```bash
 multica update
 ```
 
-`multica update` uses GitHub Releases by default. Self-hosted installations can
+`multica update` reads releases from the GitHub repository the connected server names as `release_repo` in its public `/api/config`. Self-hosted installations can
 point the CLI at a GitHub Releases-compatible metadata mirror and an artifact
 mirror without changing the command. To let a daemon poll that source, also
 enable self-update explicitly because self-hosted auto-update is disabled by
@@ -44,10 +38,11 @@ export MULTICA_DAEMON_AUTO_UPDATE=true
 multica update
 ```
 
-The metadata mirror must serve `/repos/multica-ai/multica/releases/latest` and
-`/repos/multica-ai/multica/releases/tags/<tag>`. The artifact mirror must serve
-`/<tag>/<asset-name>` and preserve the published `checksums.txt` contents.
-When these variables are unset, the GitHub defaults remain unchanged.
+The metadata mirror must serve `/repos/<owner>/<repo>/releases/latest` and
+`/repos/<owner>/<repo>/releases/tags/<tag>`, with the same `<owner>/<repo>` the
+server names. The artifact mirror must serve `/<tag>/<asset-name>` and preserve
+the published `checksums.txt` contents. When these variables are unset, the CLI
+reads the GitHub API and downloads from the release's own URLs.
 
 ## Quick Start
 

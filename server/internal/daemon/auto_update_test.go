@@ -25,6 +25,9 @@ func newAutoUpdateTestDaemon(t *testing.T, currentVersion string) (*Daemon, *ato
 			restartCalls.Add(1)
 		},
 	}
+	prevRepo := releaseRepoForServer
+	releaseRepoForServer = func(string) (string, error) { return "owner/repo", nil }
+	t.Cleanup(func() { releaseRepoForServer = prevRepo })
 	d.runUpdateFn = func(string) (string, error) {
 		t.Fatalf("runUpdateFn called unexpectedly")
 		return "", nil
@@ -35,8 +38,25 @@ func newAutoUpdateTestDaemon(t *testing.T, currentVersion string) (*Daemon, *ato
 func withStubRelease(t *testing.T, release *cli.GitHubRelease, err error) {
 	t.Helper()
 	prev := fetchLatestRelease
-	fetchLatestRelease = func() (*cli.GitHubRelease, error) { return release, err }
+	fetchLatestRelease = func(string) (*cli.GitHubRelease, error) { return release, err }
 	t.Cleanup(func() { fetchLatestRelease = prev })
+}
+
+func TestTryAutoUpdate_ReadsReleasesFromTheServersRepository(t *testing.T) {
+	d, _ := newAutoUpdateTestDaemon(t, "v0.1.13")
+	var fetchedFrom string
+	prev := fetchLatestRelease
+	fetchLatestRelease = func(repo string) (*cli.GitHubRelease, error) {
+		fetchedFrom = repo
+		return nil, errors.New("stop before an upgrade")
+	}
+	t.Cleanup(func() { fetchLatestRelease = prev })
+
+	d.tryAutoUpdate(context.Background())
+
+	if fetchedFrom != "owner/repo" {
+		t.Fatalf("latest release fetched from %q, want the server's repository", fetchedFrom)
+	}
 }
 
 func TestTryAutoUpdate_SkipsWhenUpdating(t *testing.T) {

@@ -31,10 +31,10 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogDescription: "チームについて教えてください。3 営業日以内にご返信します。",
     },
     download: {
-      title: "Multica をダウンロード",
-      description: "macOS、Windows、Linux 版の Multica をダウンロード。サーバーやリモート開発環境には CLI をインストールできます。",
-      ogTitle: "Multica をダウンロード",
-      ogDescription: "デーモン同梱の Multica デスクトップアプリを入手するか、サーバーやリモート開発環境に CLI をインストールしましょう。",
+      title: "Multica CLI をダウンロード",
+      description: "macOS、Windows、Linux 向けの Multica CLI をダウンロードします。",
+      ogTitle: "Multica CLI をダウンロード",
+      ogDescription: "エージェントデーモンを内蔵した Multica CLI を、macOS、Windows、Linux 向けに入手できます。",
     },
     licensing: {
       title: "ライセンス",
@@ -103,8 +103,6 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       headlineSuffix: " を、チームの一員に。",
       lead: "チームとエージェントがひとつのワークスペースで働きます。仕事を割り当て、進み具合を追い、結果をレビュー。主導権はいつもあなたにあります。",
       download: "ダウンロード",
-      downloadFor: "{os} 版をダウンロード",
-      alsoFor: "ほかのバージョン: {platforms}",
       bookDemo: "デモを予約",
       workflowGroup: "ワークフロー",
       workflows: {

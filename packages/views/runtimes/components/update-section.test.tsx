@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api, ApiError } from "@multica/core/api";
+import { configStore } from "@multica/core/config";
 import type { RuntimeUpdate } from "@multica/core/types";
 import { I18nProvider } from "@multica/core/i18n/react";
 import enCommon from "../../locales/en/common.json";
@@ -43,7 +44,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+beforeEach(() => {
+  configStore.setState({ releaseRepo: "owner/multica" });
+});
+
 describe("UpdateSection read-only status", () => {
+  it("reads the latest version from the release repository the server names", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ tag_name: "v0.4.0" }),
+      }),
+    );
+
+    renderSection({ runtimeId: null });
+
+    expect(await screen.findByText("Latest")).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.github.com/repos/owner/multica/releases/latest",
+      expect.anything(),
+    );
+  });
+
   it("shows Latest without a redundant read-only label or update action", async () => {
     vi.stubGlobal(
       "fetch",

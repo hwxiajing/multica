@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { alternateKey, isDownloadKey, platformOf, resolvePrimary } from "./download-target";
+import { alternateKey, platformOf, resolvePrimary } from "./download-target";
 import { detectFromUserAgent } from "./os-detect";
 
 const ASSETS = {
-  macArm64Dmg: "https://downloads.test/multica-desktop-0.8.1-mac-arm64.dmg",
-  macX64Dmg: "https://downloads.test/multica-desktop-0.8.1-mac-x64.dmg",
-  winX64Exe: "https://downloads.test/multica-desktop-0.8.1-windows-x64.exe",
-  linuxArm64AppImage: "https://downloads.test/multica-desktop-0.8.1-linux-arm64.AppImage",
+  macArm64: "https://downloads.test/multica-cli-0.8.1-darwin-arm64.tar.gz",
+  macX64: "https://downloads.test/multica-cli-0.8.1-darwin-amd64.tar.gz",
+  winX64: "https://downloads.test/multica-cli-0.8.1-windows-amd64.zip",
+  linuxArm64: "https://downloads.test/multica-cli-0.8.1-linux-arm64.tar.gz",
 };
 
 const SAFARI_MAC =
@@ -36,10 +36,10 @@ describe("detectFromUserAgent", () => {
 });
 
 describe("resolvePrimary", () => {
-  it("offers the installer for the detected platform", () => {
-    expect(resolvePrimary(detectFromUserAgent(SAFARI_MAC), ASSETS)).toEqual({ key: "macArm64Dmg", href: ASSETS.macArm64Dmg });
-    expect(resolvePrimary({ os: "mac", arch: "x64", archConfident: true }, ASSETS)?.key).toBe("macX64Dmg");
-    expect(resolvePrimary(detectFromUserAgent(FIREFOX_LINUX_ARM), ASSETS)?.key).toBe("linuxArm64AppImage");
+  it("offers the CLI archive for the detected platform", () => {
+    expect(resolvePrimary(detectFromUserAgent(SAFARI_MAC), ASSETS)).toEqual({ key: "macArm64", href: ASSETS.macArm64 });
+    expect(resolvePrimary({ os: "mac", arch: "x64", archConfident: true }, ASSETS)?.key).toBe("macX64");
+    expect(resolvePrimary(detectFromUserAgent(FIREFOX_LINUX_ARM), ASSETS)?.key).toBe("linuxArm64");
   });
 
   it("offers nothing to phones, unknown systems or a release without the file", () => {
@@ -50,11 +50,10 @@ describe("resolvePrimary", () => {
 });
 
 describe("download keys", () => {
-  it("validates the started param and maps keys to platform rows", () => {
-    expect(isDownloadKey("linuxAmd64Deb")).toBe(true);
-    expect(isDownloadKey("../etc")).toBe(false);
-    expect(platformOf("linuxAmd64Deb")).toBe("linuxX64");
-    expect(alternateKey("macArm64Dmg")).toBe("macX64Dmg");
-    expect(alternateKey("winX64Exe")).toBeNull();
+  it("maps archives to platform rows and Macs to their other architecture", () => {
+    expect(platformOf("linuxAmd64")).toBe("linuxX64");
+    expect(platformOf("winArm64")).toBe("winArm64");
+    expect(alternateKey("macArm64")).toBe("macX64");
+    expect(alternateKey("winX64")).toBeNull();
   });
 });

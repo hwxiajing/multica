@@ -70,7 +70,7 @@ const wsEventState = vi.hoisted(() => ({
 }));
 
 const WINDOWS_CMD =
-  "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex";
+  "$env:MULTICA_RELEASE_REPO='owner/multica'; irm https://raw.githubusercontent.com/owner/multica/main/scripts/install.ps1 | iex";
 
 vi.mock("@multica/core/realtime", () => ({
   useWSEvent: (_event: string, handler: (payload: unknown) => void) => {
@@ -119,6 +119,7 @@ function resetConfigStore() {
     cdnDomain: "",
     allowSignup: true,
     googleClientId: "",
+    releaseRepo: "owner/multica",
     daemonServerUrl: "",
     daemonAppUrl: "",
     daemonConfigStatus: "loading",

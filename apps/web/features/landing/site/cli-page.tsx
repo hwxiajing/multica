@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight } from "@multica/ui/icons";
+import { useCliInstallCommands } from "@multica/views/common/cli-install-command";
 import { docsHrefForLocale, useLocale } from "../i18n";
 import { ActionLink, Container, Section, SectionHeader } from "./primitives";
 import { AgentSessionVisual, CliScene } from "./demo/cli-visuals";
@@ -58,11 +59,10 @@ function Hero() {
 const INSTALL: { title: string; body: string; code: CodeVariant[] }[] = [
   {
     title: "Install it",
-    body: "One line in a terminal on macOS and Linux, or in PowerShell on Windows. Homebrew works too.",
+    body: "One line in a terminal on macOS and Linux, or in PowerShell on Windows.",
     code: [
-      { label: "macOS / Linux", code: "curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash" },
-      { label: "Windows", code: "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex" },
-      { label: "Homebrew", code: "brew install multica-ai/tap/multica" },
+      { label: "macOS / Linux", code: "install:macosLinux" },
+      { label: "Windows", code: "install:windows" },
     ],
   },
   {
@@ -84,6 +84,13 @@ const INSTALL: { title: string; body: string; code: CodeVariant[] }[] = [
 ];
 
 function Install() {
+  const commands = useCliInstallCommands();
+  const resolveCode = (code: string) =>
+    code === "install:macosLinux"
+      ? commands.macosLinux
+      : code === "install:windows"
+        ? commands.windows
+        : code;
   return (
     <Section id="install" className="scroll-mt-site-header">
       <Container>
@@ -103,7 +110,7 @@ function Install() {
                   <p className="mt-site-stack max-w-[26rem] text-site-body text-site-muted text-pretty">{step.body}</p>
                 </span>
               </div>
-              <CodeBlock variants={step.code} />
+              <CodeBlock variants={step.code.map((v) => ({ ...v, code: resolveCode(v.code) }))} />
             </li>
           ))}
         </ol>

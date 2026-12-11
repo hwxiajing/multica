@@ -1055,6 +1055,7 @@ export interface AppConfigResponse {
   allow_signup: boolean;
   google_client_id?: string;
   gitcode_client_id?: string;
+  release_repo?: string;
   posthog_key?: string;
   posthog_host?: string;
   analytics_environment?: string;
@@ -1368,6 +1369,7 @@ export const AppConfigSchema = z.object({
   allow_signup: BooleanWithDefaultSchema(true),
   google_client_id: OptionalStringSchema,
   gitcode_client_id: OptionalStringSchema,
+  release_repo: OptionalStringSchema,
   posthog_key: OptionalStringSchema,
   posthog_host: OptionalStringSchema,
   analytics_environment: OptionalStringSchema,
@@ -1393,6 +1395,7 @@ export const EMPTY_APP_CONFIG: AppConfigResponse = {
   allow_signup: true,
   google_client_id: "",
   gitcode_client_id: "",
+  release_repo: "",
   daemon_server_url: "",
   daemon_app_url: "",
   daemon_setup_target: "unknown",
