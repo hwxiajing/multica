@@ -30,8 +30,8 @@ The workflow has three steps:
    linux/arm64 and push each as one multi-arch image to
    `ghcr.io/<owner>/`, tagged with the version.
 
-The GitHub release is marked as the repository's latest release. The installers,
-`multica update` and the download page all read it through `/releases/latest`.
+The GitHub release is marked as the repository's latest release. The installers
+and `multica update` both read it through `/releases/latest`.
 
 Release notes use GoReleaser's GitHub changelog to credit commit authors and
 recognized co-authors between the previous and current tags. Keep all commits,

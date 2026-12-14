@@ -6,15 +6,7 @@ import { configStore } from "@multica/core/config";
 import { githubStarsOptions } from "@multica/core/github/stars";
 import { markStarPromptStarred } from "@multica/core/star-prompt";
 import enLayout from "../locales/en/layout.json";
-import { isDesktopShell } from "../platform/local-directory";
 import { HelpLauncher } from "./help-launcher";
-
-// The download entry is gated on the desktop-shell probe, which reads a
-// preload-injected bridge that jsdom never has. Mock it so both platforms are
-// reachable from the same suite.
-vi.mock("../platform/local-directory", () => ({
-  isDesktopShell: vi.fn(() => false),
-}));
 
 vi.mock("@multica/core/star-prompt", () => ({
   markStarPromptStarred: vi.fn(() => Promise.resolve()),
@@ -100,7 +92,6 @@ function render(ui: ReactElement) {
 
 beforeEach(() => {
   qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  vi.mocked(isDesktopShell).mockReturnValue(false);
   i18nState.language = "en";
 });
 
@@ -121,13 +112,10 @@ describe("HelpLauncher", () => {
     expect(screen.getByText("Server version 1.2.3")).toBeInTheDocument();
   });
 
-  // MUL-6462: after web onboarding the desktop download CTA was unreachable —
-  // no entry anywhere in the app, so users had to remember the URL or detour
-  // through the marketing site. The Help menu is the persistent home for it.
-  it("links to the download page on web", () => {
+  it("offers no entry to download the desktop app", () => {
     render(<HelpLauncher />);
-    const link = screen.getByRole("link", { name: /Desktop app/ });
-    expect(link).toHaveAttribute("href", "https://multica.ai/download");
+    expect(screen.queryByText("Desktop app")).not.toBeInTheDocument();
+    expect(document.querySelector('a[href*="/download"]')).toBeNull();
   });
 
   it.each([
@@ -142,16 +130,6 @@ describe("HelpLauncher", () => {
       "href",
       href,
     );
-  });
-
-  // AppSidebar is shared: apps/desktop renders the same component tree. Without
-  // this gate the desktop app would offer to download the desktop app.
-  it("hides the download entry inside the desktop shell", () => {
-    vi.mocked(isDesktopShell).mockReturnValue(true);
-    render(<HelpLauncher />);
-    expect(screen.queryByText("Desktop app")).not.toBeInTheDocument();
-    // The rest of the menu is unaffected by the gate.
-    expect(screen.getByText("Docs")).toBeInTheDocument();
   });
 
   it("links to the GitHub repo and retires the star prompt on click", () => {

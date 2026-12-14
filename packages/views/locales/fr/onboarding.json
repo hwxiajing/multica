@@ -18,8 +18,7 @@
     "headline_line2": "dans",
     "headline_emphasis": "un seul espace de travail.",
     "lede": "Confiez-leur du travail comme à un collègue — ils s'en saisissent, mettent à jour le statut et commentent une fois terminé.",
-    "lede_web": "L'application de bureau embarque le runtime — rien à installer. Continuez sur le web pour connecter votre propre CLI.",
-    "download_desktop": "Télécharger l'application de bureau",
+    "lede_web": "Configurez ici votre espace de travail, puis connectez votre ordinateur avec le CLI.",
     "continue_on_web": "Continuer sur le web",
     "start_exploring": "Commencer l'exploration",
     "skip_existing": "Je l'ai déjà fait",
@@ -198,9 +197,6 @@
     "headline": "Connectez un ordinateur pour exécuter votre agent.",
     "lede": "Connectez un ordinateur pour que Mika puisse travailler.",
     "hint_default": "Vous pouvez vous connecter plus tard.",
-    "download_title": "Utiliser cet ordinateur",
-    "download_subtitle": "Installez Multica Desktop pour connecter cet ordinateur.",
-    "download_button": "Télécharger",
     "cli_title": "Connecter depuis le terminal",
     "cli_subtitle": "Connectez un serveur, une machine de développement distante, ou tout ordinateur sans interface graphique. Terminal requis.",
     "cli_action": "Afficher les étapes",
@@ -218,9 +214,7 @@
     "stage_midway_suffix": " — votre approbation y est nécessaire avant que votre ordinateur puisse se connecter.",
     "stage_slow_prefix": "Cela prend plus de temps que d'habitude. Vérifiez le terminal où vous avez lancé ",
     "stage_slow_suffix": " pour d'éventuelles erreurs.",
-    "stage_stalled_prefix": "Rien ne remonte pour l'instant. Si le terminal ne vous met pas à l'aise, ",
-    "stage_stalled_term": "l'application de bureau",
-    "stage_stalled_suffix": " est la voie la plus simple — un clic et cet ordinateur est connecté. Fermez cette fenêtre et choisissez l'application de bureau, ou cliquez sur Ignorer pour continuer."
+    "stage_stalled_prefix": "Rien n'arrive pour l'instant. Passez cette étape pour continuer — vous pourrez connecter un ordinateur plus tard depuis la page « Runtimes »."
   },
   "errors": {
     "skip_failed": "Échec de la finalisation de la prise en main",

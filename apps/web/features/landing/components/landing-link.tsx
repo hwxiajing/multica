@@ -7,7 +7,7 @@ import { useOptionalLocale } from "../i18n/context";
 
 /**
  * `next/link` for the marketing site: links to marketing pages stay in the
- * language being read (`/download` → `/zh/download`); links to the app, docs
+ * language being read (`/pricing` → `/zh/pricing`); links to the app, docs
  * and other sites pass through.
  */
 export default function Link({ href, ...props }: ComponentProps<typeof NextLink>) {

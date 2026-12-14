@@ -69,9 +69,6 @@ function Hero() {
         <HeroHeadline />
         <p className="mt-3 max-w-[38rem] text-site-body text-site-muted text-pretty">{copy.lead}</p>
         <div className="mt-6 flex flex-wrap gap-2.5">
-          <ActionLink href="/download" size="lg">
-            {copy.download}
-          </ActionLink>
           <ActionLink href="/contact-sales" size="lg" tone="secondary">
             {copy.bookDemo}
           </ActionLink>

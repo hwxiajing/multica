@@ -124,8 +124,8 @@ type AppConfig struct {
 	ServerVersion string `json:"server_version,omitempty"`
 
 	// ReleaseRepo is the "owner/repo" GitHub repository the web UI's CLI
-	// install commands, download page, update notice and `multica update`
-	// read releases from (MULTICA_RELEASE_REPO).
+	// install commands, update notice and `multica update` read releases
+	// from (MULTICA_RELEASE_REPO).
 	ReleaseRepo string `json:"release_repo,omitempty"`
 }
 

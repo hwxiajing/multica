@@ -2,8 +2,8 @@ import type { SupportedLocale } from "@multica/core/i18n";
 
 /*
  * Language prefixes for the marketing site. English lives at the root
- * (`/download`); every other language the site is translated into has its own
- * prefix (`/zh/download`), which the proxy rewrites onto the same page with
+ * (`/pricing`); every other language the site is translated into has its own
+ * prefix (`/zh/pricing`), which the proxy rewrites onto the same page with
  * the locale fixed. The prefixes match the docs (`/docs/zh`), and are reserved
  * as workspace slugs.
  */
@@ -31,7 +31,6 @@ export const LANDING_ROUTES: ReadonlySet<string> = new Set([
   "changelog",
   "contact-sales",
   "customers",
-  "download",
   "homepage",
   "licensing",
   "press",
@@ -58,7 +57,7 @@ export function isLandingPath(pathname: string): boolean {
 
 /**
  * A language-prefixed marketing URL, split into its locale and the page path
- * it shows (`/zh/download` → zh-Hans, `/download`). Null when the path has no
+ * it shows (`/zh/pricing` → zh-Hans, `/pricing`). Null when the path has no
  * prefix or the rest is not a marketing page.
  */
 export function splitLandingLocale(pathname: string): { locale: LandingPathLocale; path: string } | null {

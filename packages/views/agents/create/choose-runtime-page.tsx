@@ -241,7 +241,6 @@ export function ChooseRuntimePage({
           <div className="mt-5">
             <RuntimeChoiceList
               local={groups.local}
-              localAvailable={hasLocalMachine}
               localStarting={bootstrapping}
               remotes={groups.remotes}
               hiddenRemoteCount={groups.hiddenRemoteCount}

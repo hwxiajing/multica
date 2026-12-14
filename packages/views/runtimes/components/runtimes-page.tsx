@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  cloneElement,
   useCallback,
   useEffect,
   useMemo,
@@ -11,8 +12,6 @@ import {
 import {
   Check,
   Cloud,
-  Download,
-  Laptop,
   Loader2,
   Plus,
   Server,
@@ -46,7 +45,7 @@ import {
 import type { AgentRuntime, MemberWithUser } from "@multica/core/types";
 import type { QoderConnection } from "@multica/core/runtimes/qoder";
 import { Badge } from "@multica/ui/components/ui/badge";
-import { Button, buttonVariants } from "@multica/ui/components/ui/button";
+import { Button } from "@multica/ui/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -284,7 +283,6 @@ export function RuntimesPage({
         runtime.id === agent.runtime_id && runtime.provider === "qoder_cloud",
     ),
   ).length;
-  const localMachine = machineList.find((machine) => machine.isCurrent);
 
   const filtering = statusFilter !== "all";
   const matchesStatus = (online: boolean) =>
@@ -299,8 +297,6 @@ export function RuntimesPage({
     (statusFilter === "all" ||
       (qoderConfigured && matchesStatus(qoderIsOnline(qoder))));
   const visibleComingSoon = statusFilter === "all" ? COMING_SOON_SERVICES : [];
-  const showThisComputerRow =
-    !filtering && !isDesktop && machineList.length === 0;
   const showAddMachineRow = !filtering && machineList.length === 0;
   const showIntro =
     !listLoading &&
@@ -336,8 +332,6 @@ export function RuntimesPage({
   const openQoder = () =>
     qoderConfigured ? navigation.push(qoderHref) : setQoderDialogOpen(true);
   const addMenuProps = {
-    isDesktop,
-    localMachineName: localMachineName ?? localMachine?.title ?? null,
     qoder,
     cloudRuntimeEnabled,
     onAddMachine: () => setShowConnectDialog(true),
@@ -409,26 +403,6 @@ export function RuntimesPage({
       0,
     ),
   }));
-  if (showThisComputerRow) {
-    machineRows.push({
-      kind: "action",
-      id: "action:this-computer",
-      icon: Laptop,
-      title: t(($) => $.page.rows.this_computer_title),
-      description: t(($) => $.page.rows.this_computer_hint),
-      action: (
-        <a
-          href="/download"
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ variant: "outline", size: "xs" })}
-        >
-          <Download aria-hidden="true" className="size-3.5" />
-          {t(($) => $.page.rows.download_desktop)}
-        </a>
-      ),
-    });
-  }
   if (showAddMachineRow) {
     machineRows.push({
       kind: "action",
@@ -581,8 +555,6 @@ export function RuntimesPage({
 }
 
 function AddRuntimeMenu({
-  isDesktop,
-  localMachineName,
   qoder,
   cloudRuntimeEnabled,
   onAddMachine,
@@ -591,8 +563,6 @@ function AddRuntimeMenu({
   trigger,
   align = "end",
 }: {
-  isDesktop: boolean;
-  localMachineName: string | null;
   qoder: QoderConnection | null;
   cloudRuntimeEnabled: boolean;
   onAddMachine: () => void;
@@ -602,36 +572,19 @@ function AddRuntimeMenu({
   align?: "start" | "end";
 }) {
   const { t } = useT("runtimes");
+  const addButton = trigger ?? (
+    <CollectionCreateButton label={t(($) => $.page.add)} />
+  );
+  const hasCloudService = qoder?.available === true || cloudRuntimeEnabled;
+  if (!hasCloudService) {
+    return cloneElement(addButton, { onClick: onAddMachine });
+  }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={trigger ?? <CollectionCreateButton label={t(($) => $.page.add)} />}
-      />
+      <DropdownMenuTrigger render={addButton} />
       <DropdownMenuContent align={align} className="w-80">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t(($) => $.page.add_menu.machines)}</DropdownMenuLabel>
-          {isDesktop ? (
-            <AddMenuItem
-              icon={<Laptop className="size-4 text-muted-foreground" />}
-              title={t(($) => $.page.add_menu.this_computer)}
-              description={
-                localMachineName
-                  ? t(($) => $.page.add_menu.this_computer_connected, {
-                      name: localMachineName,
-                    })
-                  : undefined
-              }
-              trailing={<Check className="size-4 text-muted-foreground" />}
-              disabled
-            />
-          ) : (
-            <AddMenuItem
-              icon={<Laptop className="size-4 text-muted-foreground" />}
-              title={t(($) => $.page.add_menu.this_computer)}
-              description={t(($) => $.page.add_menu.this_computer_download)}
-              render={<a href="/download" target="_blank" rel="noreferrer" />}
-            />
-          )}
           <AddMenuItem
             icon={<SquareTerminal className="size-4 text-muted-foreground" />}
             title={t(($) => $.page.add_menu.other_machine)}

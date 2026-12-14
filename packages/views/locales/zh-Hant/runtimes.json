@@ -26,9 +26,6 @@
     "add": "新增執行時",
     "add_menu": {
       "machines": "機器",
-      "this_computer": "這臺電腦",
-      "this_computer_connected": "已連線 · {{name}}",
-      "this_computer_download": "下載桌面端即可連線",
       "other_machine": "其他機器或伺服器",
       "other_machine_hint": "在那臺機器上執行兩條命令",
       "cloud_services": "雲服務",
@@ -52,9 +49,6 @@
       }
     },
     "rows": {
-      "this_computer_title": "在這臺電腦上執行",
-      "this_computer_hint": "下載桌面端並登入，這臺電腦上的 Claude Code、Codex 等會自動出現在這裡",
-      "download_desktop": "下載桌面端",
       "add_machine_title": "新增其他機器或伺服器",
       "add_machine_hint": "在那臺機器上執行兩條命令，AI 代理就能用它上面裝好的 CLI 執行任務",
       "view_commands": "檢視命令",
@@ -669,8 +663,8 @@
     "description": "執行時是 AI 代理真正執行任務的地方：你的電腦、一臺伺服器，或者雲端服務。",
     "slides": {
       "local": {
-        "title": "這臺電腦，自動連接",
-        "description": "下載桌面端並登入，這臺電腦上的 Claude Code、Codex 等會自動出現。"
+        "title": "這臺電腦，兩條命令",
+        "description": "點「新增執行時」，依照對話方塊裡的兩條命令操作。這臺電腦上的 Claude Code、Codex 等會自動出現。"
       },
       "remote": {
         "title": "其他機器，兩條命令",
@@ -682,7 +676,7 @@
       }
     },
     "art": {
-      "this_computer": "這臺電腦 · 桌面端",
+      "this_computer": "這臺電腦 · CLI",
       "detected": "自動識別到的 harness",
       "run_there": "在那臺機器上執行",
       "connected": "{{name}} 已連接到 Multica"

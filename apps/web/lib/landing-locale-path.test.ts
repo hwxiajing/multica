@@ -27,7 +27,7 @@ describe("landing locale paths", () => {
 
   it("splits prefixed marketing URLs", () => {
     expect(splitLandingLocale("/zh")).toEqual({ locale: "zh-Hans", path: "/" });
-    expect(splitLandingLocale("/ko/download")).toEqual({ locale: "ko", path: "/download" });
+    expect(splitLandingLocale("/ko/pricing")).toEqual({ locale: "ko", path: "/pricing" });
     expect(splitLandingLocale("/ja/usecases/auto-data-analysis")).toEqual({
       locale: "ja",
       path: "/usecases/auto-data-analysis",
@@ -35,9 +35,9 @@ describe("landing locale paths", () => {
   });
 
   it("leaves app and unprefixed URLs alone", () => {
-    expect(splitLandingLocale("/download")).toBeNull();
+    expect(splitLandingLocale("/pricing")).toBeNull();
     expect(splitLandingLocale("/zh/issues")).toBeNull();
-    expect(splitLandingLocale("/zhong/download")).toBeNull();
+    expect(splitLandingLocale("/zhong/pricing")).toBeNull();
     expect(stripLandingLocale("/acme/issues")).toBe("/acme/issues");
     expect(stripLandingLocale("/zh/about")).toBe("/about");
   });
@@ -50,7 +50,7 @@ describe("landing locale paths", () => {
 
   it("prefixes marketing links only", () => {
     expect(localizeHref("zh-Hans", "/")).toBe("/zh");
-    expect(localizeHref("zh-Hans", "/download?started=mac#top")).toBe("/zh/download?started=mac#top");
+    expect(localizeHref("zh-Hans", "/pricing?plan=team#top")).toBe("/zh/pricing?plan=team#top");
     expect(localizeHref("ko", "/usecases/x")).toBe("/ko/usecases/x");
     expect(localizeHref("ja", "/login")).toBe("/login");
     expect(localizeHref("ja", "/docs/ja")).toBe("/docs/ja");
@@ -68,6 +68,6 @@ describe("landing locale paths", () => {
       ja: "https://www.multica.ai/ja",
       "x-default": "https://www.multica.ai/",
     });
-    expect(landingAlternates("/download")).toMatchObject({ "zh-Hans": "/zh/download", "x-default": "/download" });
+    expect(landingAlternates("/pricing")).toMatchObject({ "zh-Hans": "/zh/pricing", "x-default": "/pricing" });
   });
 });

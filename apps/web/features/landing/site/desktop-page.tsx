@@ -1,14 +1,14 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { ArrowRight, ArrowUpRight } from "@multica/ui/icons";
+import { ArrowUpRight } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { docsHrefForLocale, useLocale } from "../i18n";
 import { ActionLink, Container, Section, SectionHeader } from "./primitives";
 import { DaemonVisual, DesktopScene, TabsVisual } from "./demo/desktop-visuals";
 import { CtaBand, SitePage } from "./site-page";
 import { CheckList, CodeBlock, CompareTable, IconTile, SurfaceHero, type CompareRow } from "./surface-kit";
-import { AppleIcon, LinuxIcon, WindowsIcon } from "../components/download/os-icons";
+import { AppleIcon, LinuxIcon, WindowsIcon } from "../components/os-icons";
 
 export function DesktopPage() {
   return (
@@ -40,9 +40,6 @@ function Hero() {
       lead="Multica Desktop for macOS, Windows, and Linux starts the daemon for you after sign-in, so the coding tools on your computer can take issues. Each workspace opens in a window of its own."
       actions={
         <>
-          <ActionLink href="/download" size="lg">
-            Download
-          </ActionLink>
           <ActionLink href={docsHref} size="lg" tone="secondary">
             Desktop guide
             <ArrowUpRight className="size-4" aria-hidden />
@@ -176,10 +173,6 @@ function Downloads() {
           <p className="mt-4 text-site-small text-site-muted">
             On Linux, automatic updates work with the .AppImage. Update a .deb or .rpm by installing the new package.
           </p>
-          <ActionLink href="/download" tone="ghost" className="mt-6 -ml-3">
-            All downloads
-            <ArrowRight className="size-4" aria-hidden />
-          </ActionLink>
         </div>
       </Container>
     </Section>

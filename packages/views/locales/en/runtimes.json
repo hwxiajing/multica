@@ -26,9 +26,6 @@
     "add": "Add runtime",
     "add_menu": {
       "machines": "Machines",
-      "this_computer": "This computer",
-      "this_computer_connected": "Connected · {{name}}",
-      "this_computer_download": "Download the desktop app to connect it",
       "other_machine": "Other machine or server",
       "other_machine_hint": "Run two commands on that machine",
       "cloud_services": "Cloud services",
@@ -52,9 +49,6 @@
       }
     },
     "rows": {
-      "this_computer_title": "Run on this computer",
-      "this_computer_hint": "Download the desktop app and sign in; Claude Code, Codex and other CLIs on this computer show up here automatically",
-      "download_desktop": "Download desktop",
       "add_machine_title": "Add another machine or server",
       "add_machine_hint": "Run two commands on that machine so agents can use the CLIs installed there",
       "view_commands": "View commands",
@@ -689,8 +683,8 @@
     "description": "A runtime is where agents actually run their work: your computer, a server, or a cloud service.",
     "slides": {
       "local": {
-        "title": "This computer connects itself",
-        "description": "Download the desktop app and sign in. Claude Code, Codex and the other CLIs on this computer show up on their own."
+        "title": "This computer, two commands",
+        "description": "Click Add runtime and follow the two commands in the dialog. Claude Code, Codex and the other CLIs on this computer show up on their own."
       },
       "remote": {
         "title": "Another machine, two commands",
@@ -702,7 +696,7 @@
       }
     },
     "art": {
-      "this_computer": "This computer · Desktop",
+      "this_computer": "This computer · CLI",
       "detected": "Detected harnesses",
       "run_there": "Run on that machine",
       "connected": "{{name}} connected to Multica"

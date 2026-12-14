@@ -1,6 +1,6 @@
 # CLI 的发布与安装
 
-Multica 的 CLI（`multica` 命令，daemon 也在同一个程序里）以 GitHub Release 的形式发布在 Multica 代码所在的仓库里。一个部署从哪个仓库取 CLI，由环境变量 `MULTICA_RELEASE_REPO` 决定。服务端通过 `/api/config` 的 `release_repo` 字段把仓库名提供给网页和 CLI；网页上的安装命令、下载页、运行时页面的升级提示、`multica update` 和 daemon 的自动升级都从这个字段取仓库名，网页和 CLI 的代码里没有写死的仓库地址。
+Multica 的 CLI（`multica` 命令，daemon 也在同一个程序里）以 GitHub Release 的形式发布在 Multica 代码所在的仓库里。一个部署从哪个仓库取 CLI，由环境变量 `MULTICA_RELEASE_REPO` 决定。服务端通过 `/api/config` 的 `release_repo` 字段把仓库名提供给网页和 CLI；网页上的安装命令、运行时页面的升级提示、`multica update` 和 daemon 的自动升级都从这个字段取仓库名，网页和 CLI 的代码里没有写死的仓库地址。
 
 ## 安装
 
@@ -41,9 +41,7 @@ multica daemon start
 
 个人访问令牌由同事本人在网页的设置里创建（API Token）。
 
-## 下载页与升级
-
-下载页提供 CLI 的版本号、六个安装包和安装命令。安装包覆盖 macOS、Linux、Windows，每个系统各有 amd64 和 arm64 两种架构。版本号和安装包的链接取自该仓库的 Release，页面上的“所有版本”链接指向该仓库的 Release 列表。
+## 升级
 
 仓库发布新版本后，在装有 CLI 的机器上执行：
 
@@ -52,6 +50,8 @@ multica update
 ```
 
 `multica update` 先向连接的服务端读取仓库名，再向 GitHub 查询这个仓库的最新版本。最新版本与当前版本相同时提示已是最新；不同时下载与当前平台对应的安装包，用 Release 里的 `checksums.txt` 校验后替换当前的 `multica`。
+
+也可以在网页上升级：打开运行时页面上这台机器的详情，有新版本时点 CLI 版本旁的“更新”，这台机器上的 daemon 随即执行升级，页面上显示升级的状态。只有这台机器的所有者和管理员能点“更新”。
 
 运行时页面的升级提示和 daemon 的自动升级只比较由三段数字组成的版本号，例如 `1.0.1`。版本号不是三段数字时（例如从源码构建的 CLI），这两处既不提示升级也不自动升级，CLI 的升级通过 `multica update` 完成。
 
@@ -103,7 +103,7 @@ docker manifest inspect ghcr.io/<账号>/multica-backend:<版本标签>
 2. 发布 CLI：为 macOS、Windows、Linux 的两种架构构建 CLI，生成六个安装包和 `checksums.txt`，发布到该标签对应的 GitHub Release，并把这个 Release 标记为仓库的最新版本。
 3. 构建镜像：构建 `multica-backend` 和 `multica-web`，每个镜像都包含 linux/amd64 和 linux/arm64，推送到 `ghcr.io/<账号>/`。
 
-安装脚本、`multica update` 和下载页都通过仓库的最新版本找到安装包。一次发布以工作流三步全部成功为准，任何一步失败时这个版本不用于部署。漏洞扫描失败时的处理见 `.github/RELEASING.md`。
+安装脚本和 `multica update` 都通过仓库的最新版本找到安装包。一次发布以工作流三步全部成功为准，任何一步失败时这个版本不用于部署。漏洞扫描失败时的处理见 `.github/RELEASING.md`。
 
 ## 上线验证与回滚
 

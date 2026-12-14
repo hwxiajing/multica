@@ -395,8 +395,6 @@
       "this_machine": "本机",
       "owner_you": "你",
       "custom_badge": "自定义",
-      "web_local_title": "在桌面端可以使用这台电脑上的 harness",
-      "download_desktop": "下载桌面端",
       "harness_count_other": "{{count}} 个 harness",
       "local_starting": "正在启动本机守护进程…",
       "local_empty_title": "这台机器上没有找到 harness",

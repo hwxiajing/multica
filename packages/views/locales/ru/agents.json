@@ -428,8 +428,6 @@
       "this_machine": "Эта машина",
       "owner_you": "Вы",
       "custom_badge": "Пользовательский",
-      "web_local_title": "Используйте инструменты этого компьютера через приложение для компьютера",
-      "download_desktop": "Скачать приложение",
       "harness_count_one": "{{count}} инструмент",
       "harness_count_other": "{{count}} инструмента",
       "local_starting": "Запуск локального демона…",
