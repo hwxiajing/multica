@@ -102,6 +102,8 @@ Une fois enregistré, un runtime maintient une connexion persistante. Lorsqu'une
 
 Le daemon envoie un signal de présence (heartbeat) toutes les 15 secondes. Le serveur combine ces signaux et l'état de la connexion pour déterminer si un runtime est en ligne ; lorsqu'un daemon s'arrête de manière inattendue, le runtime est marqué hors ligne en 3 minutes environ au plus tard. Pendant les 5 premières minutes après la perte de contact, la page **Runtimes** l'affiche comme « Perdu récemment », puis comme « Hors ligne ».
 
+Pour JiuwenSwarm, Multica vérifie aussi la connexion ACP à la passerelle configurée. Si la passerelle devient indisponible, le runtime passe hors ligne et les exécutions en file d’attente patientent. Le même runtime repasse automatiquement en ligne dès que la connexion est rétablie.
+
 Lorsqu'un runtime est hors ligne :
 
 - Les exécutions déjà en file d'attente attendent que le runtime revienne ; elles ne passent pas sur un autre ordinateur. Elles n'échouent qu'une fois que le runtime a cessé d'envoyer des signaux de présence pendant plus longtemps que le délai de grâce de reconnexion **et** que l'exécution elle-même est en file d'attente depuis aussi longtemps. Un runtime simplement occupé conserve sa file, et le travail assigné à un runtime déjà hors ligne bénéficie tout de même d'un délai de grâce complet.

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/daemonws"
 	"github.com/multica-ai/multica/server/internal/events"
+	"github.com/multica-ai/multica/server/internal/testutil"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 )
@@ -473,5 +474,52 @@ func TestRecordHeartbeat_SweeperRaceRecoversOnline(t *testing.T) {
 	}
 	if time.Since(lastSeen) > 30*time.Second {
 		t.Fatalf("last_seen_at not refreshed: %s ago", time.Since(lastSeen))
+	}
+}
+
+func TestJiuwenSwarmGatewayHealthDoesNotChangeDaemonLiveness(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+	ctx := context.Background()
+	wakeups := &terminalWakeupRecorder{}
+	previousWakeup := testHandler.TaskService.Wakeup
+	testHandler.TaskService.Wakeup = wakeups
+	t.Cleanup(func() { testHandler.TaskService.Wakeup = previousWakeup })
+	jiuwen := dbfx.Runtime(t, "Gateway probe", testutil.Cols{"provider": "jiuwenswarm", "runtime_mode": "local", "status": "online"})
+	other := dbfx.Runtime(t, "Other runtime", testutil.Cols{"provider": "codex", "runtime_mode": "local", "status": "online"})
+	report := func(id string, health *protocol.DaemonGatewayHealth) {
+		t.Helper()
+		_, _, err := testHandler.processHeartbeat(ctx, id, protocol.DaemonHeartbeatRequestPayload{GatewayHealth: health})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertStatus := func(id, want string) {
+		t.Helper()
+		runtime := loadRuntime(t, id)
+		if actual := runtimeToResponse(runtime).Status; actual != want || runtime.Status != "online" {
+			t.Fatalf("effective status=%s, daemon status=%s; want %s and online", actual, runtime.Status, want)
+		}
+	}
+
+	now := time.Now().Truncate(time.Microsecond)
+	failed := &protocol.DaemonGatewayHealth{Unavailable: true, ObservedAt: now}
+	report(jiuwen, failed)
+	report(other, failed)
+	assertStatus(jiuwen, "offline")
+	assertStatus(other, "online")
+
+	if err := testHandler.recordHeartbeat(ctx, loadRuntime(t, jiuwen)); err != nil {
+		t.Fatal(err)
+	}
+	report(jiuwen, nil)
+	assertStatus(jiuwen, "offline")
+
+	report(jiuwen, &protocol.DaemonGatewayHealth{ObservedAt: now.Add(time.Microsecond)})
+	report(jiuwen, failed)
+	assertStatus(jiuwen, "online")
+	if len(wakeups.calls) != 1 || wakeups.calls[0].runtimeID != jiuwen {
+		t.Fatalf("recovery wakeups = %+v, want one wakeup for %s", wakeups.calls, jiuwen)
 	}
 }

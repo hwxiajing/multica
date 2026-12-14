@@ -112,6 +112,8 @@ type AgentRuntime struct {
 	CustomName         pgtype.Text        `json:"custom_name"`
 	SharedWith         []pgtype.UUID      `json:"shared_with"`
 	MaxConcurrentTasks pgtype.Int4        `json:"max_concurrent_tasks"`
+	GatewayUnavailable bool               `json:"gateway_unavailable"`
+	GatewayObservedAt  pgtype.Timestamptz `json:"gateway_observed_at"`
 }
 
 type AgentSkill struct {

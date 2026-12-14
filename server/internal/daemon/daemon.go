@@ -462,9 +462,10 @@ type Daemon struct {
 	terminalReportMu     sync.Mutex
 	terminalReportFlight map[string]struct{}
 
-	mu           sync.Mutex
-	workspaces   map[string]*workspaceState
-	runtimeIndex map[string]Runtime // runtimeID -> Runtime for provider lookups
+	mu                       sync.Mutex
+	workspaces               map[string]*workspaceState
+	runtimeIndex             map[string]Runtime // runtimeID -> Runtime for provider lookups
+	jiuwenSwarmGatewayHealth map[string]*protocol.DaemonGatewayHealth
 	// profileLaunchSpecs maps a custom runtime profile_id -> the absolute
 	// executable path plus fixed launch args resolved for that profile
 	// (MUL-3284). Populated in registerRuntimesForWorkspace when a profile's
@@ -680,9 +681,6 @@ type Daemon struct {
 	// It deliberately includes preparation and local-directory waiters because
 	// restart/update barriers must not kill any claimed task.
 	activeTasks atomic.Int64
-
-	jiuwenSwarmTasks atomic.Int64
-
 	// Sticky for this process: a finished task can leave independent processes
 	// behind even after activeTasks reaches zero.
 	cleanupUnconfirmed atomic.Bool
@@ -2203,6 +2201,7 @@ func (d *Daemon) run(ctx context.Context, healthLn net.Listener) error {
 	taskWakeups := make(chan taskWakeup, 256)
 	go d.taskWakeupLoop(ctx, taskWakeups)
 	go d.heartbeatLoop(ctx)
+	go d.jiuwenSwarmHealthLoop(ctx)
 	go d.gcLoop(ctx)
 	go d.autoUpdateLoop(ctx)
 	go d.tokenRenewalLoop(ctx)
@@ -4689,7 +4688,7 @@ func (d *Daemon) runHeartbeatTick(ctx context.Context, rid string) bool {
 		return false
 	}
 	d.logger.Debug("heartbeat: HTTP tick", "runtime_id", rid)
-	resp, err := d.client.SendHeartbeat(ctx, rid)
+	resp, err := d.client.SendHeartbeat(ctx, d.heartbeatRequest(rid))
 	if err != nil {
 		if ctx.Err() == nil {
 			if isRuntimeNotFoundError(err) {
@@ -4842,7 +4841,7 @@ func (d *Daemon) handlePendingWorkHint(runtimeID, kind string) {
 		return
 	}
 	hbCtx, cancel := context.WithTimeout(ctx, pendingWorkHeartbeatTimeout)
-	resp, err := d.client.SendHeartbeat(hbCtx, runtimeID)
+	resp, err := d.client.SendHeartbeat(hbCtx, d.heartbeatRequest(runtimeID))
 	cancel()
 	if err != nil {
 		if isRuntimeNotFoundError(err) {
@@ -5505,35 +5504,6 @@ func (d *Daemon) restartTargetBinary() (string, error) {
 	return cli.StableExecutablePath(newBin, d.brewPrefix, d.brewInstall), nil
 }
 
-// jiuwenSwarmRuntimeIDs returns the IDs of the daemon's built-in JiuwenSwarm
-// runtimes. Every task on them joins the gateway's one ACP channel, where a new
-// round ends the round in flight, so they share a single running task.
-func (d *Daemon) jiuwenSwarmRuntimeIDs() map[string]struct{} {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	var ids map[string]struct{}
-	for id, rt := range d.runtimeIndex {
-		if rt.ProfileID == "" && rt.Provider == "jiuwenswarm" {
-			if ids == nil {
-				ids = make(map[string]struct{})
-			}
-			ids[id] = struct{}{}
-		}
-	}
-	return ids
-}
-
-// withoutRuntimes returns ids without the entries of dropped.
-func withoutRuntimes(ids []string, dropped map[string]struct{}) []string {
-	kept := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if _, drop := dropped[id]; !drop {
-			kept = append(kept, id)
-		}
-	}
-	return kept
-}
-
 // pollLoop runs the machine-level batch claim poller (MUL-4257): a single
 // goroutine claims across ALL of the daemon's runtimes per cycle via
 // ClaimTasksWSFirst (WS-first, HTTP fallback), replacing the previous
@@ -5643,23 +5613,6 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 		}
 		slots := append([]int{slot}, drainAvailableSlots(sem, d.cfg.MaxConcurrentTasks-1)...)
 
-		jiuwenSwarm := d.jiuwenSwarmRuntimeIDs()
-		maxTasks := len(slots)
-		if len(jiuwenSwarm) > 0 {
-			if d.jiuwenSwarmTasks.Load() > 0 {
-				runtimeIDs = withoutRuntimes(runtimeIDs, jiuwenSwarm)
-			} else {
-				maxTasks = 1
-			}
-		}
-		if len(runtimeIDs) == 0 {
-			releaseSlots(slots)
-			if err := sleepWithContextOrWakeup(pollerCtx, d.cfg.PollInterval, wakeup); err != nil {
-				return
-			}
-			continue
-		}
-
 		// Auto-update barrier: refuse to claim while an update prepares to roll
 		// the process (paired with the re-check in tryAutoUpdate).
 		if !d.tryEnterClaim() {
@@ -5675,7 +5628,7 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 		// queued task until the TTL (#7452). Intersect with the live runtime set
 		// so a runtime deleted since it was woken (#7969) is never force-rechecked.
 		forceRecheck := d.filterLiveRuntimes(d.drainWokenRuntimes())
-		claimResult, err := d.claimTasksWSFirst(pollerCtx, d.cfg.DaemonID, runtimeIDs, maxTasks, forceRecheck...)
+		claimResult, err := d.claimTasksWSFirst(pollerCtx, d.cfg.DaemonID, runtimeIDs, len(slots), forceRecheck...)
 		if err != nil {
 			d.exitClaim()
 			releaseSlots(slots)
@@ -5715,12 +5668,8 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 				taskTarget = "chat:" + t.ChatSessionID
 			}
 			d.logger.Info("task received", "task", t.ID, "target", taskTarget)
-			_, inJiuwenSwarm := jiuwenSwarm[t.RuntimeID]
 			taskWG.Add(1)
 			d.activeTasks.Add(1)
-			if inJiuwenSwarm {
-				d.jiuwenSwarmTasks.Add(1)
-			}
 			if cache, ok := d.repoCache.(interface{ CancelMaintenance() }); ok {
 				// A task can reuse an existing worktree and never enter the
 				// checkout path that normally preempts repository maintenance.
@@ -5728,16 +5677,13 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 				// direct Git operations cannot overlap it.
 				cache.CancelMaintenance()
 			}
-			go func(t Task, slot int, inJiuwenSwarm bool) {
+			go func(t Task, slot int) {
 				defer taskWG.Done()
 				defer d.finishActiveTask()
 				executionSlot := newTaskSlotLease(sem, slot, wakeup)
 				defer executionSlot.release()
-				if inJiuwenSwarm {
-					defer d.jiuwenSwarmTasks.Add(-1)
-				}
 				d.handleTask(parentCtx, t, executionSlot)
-			}(t, slot, inJiuwenSwarm)
+			}(t, slot)
 			dispatched++
 		}
 		d.exitClaim()
@@ -5745,12 +5691,12 @@ func (d *Daemon) runBatchPoller(pollerCtx, parentCtx context.Context, sem chan i
 			releaseSlots(slots[dispatched:])
 		}
 
-		// If the claim filled its batch, more work may be queued — loop immediately.
+		// If we filled every slot, more work may be queued — loop immediately.
 		// Otherwise wait for the next wakeup / poll interval. A connection that
 		// negotiated WS RPC receives task-available pushes, so this poll is only
 		// a missed-event safety net and can run less often. Claim errors retain
 		// the configured fallback cadence above.
-		if dispatched > 0 && dispatched == maxTasks {
+		if dispatched > 0 && dispatched == len(slots) {
 			continue
 		}
 		if err := sleepWithContextOrWakeup(pollerCtx, d.taskClaimPollInterval(claimResult), wakeup); err != nil {
@@ -7018,7 +6964,7 @@ func providerDisplayName(name string) string {
 // was run for 1.5.2.
 func providerNeedsInlineSystemPrompt(provider string) bool {
 	switch provider {
-	case "openclaw", "kimi", "traecli", "qwenpaw", "jiuwenswarm":
+	case "openclaw", "kimi", "traecli", "qwenpaw":
 		return true
 	default:
 		return false

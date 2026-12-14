@@ -11,6 +11,7 @@ export const AgentRuntimeSchema = z.object({
   provider: z.string().catch(""),
   launch_header: z.string().catch(""),
   status: z.enum(["online", "offline"]).catch("offline"),
+  gateway_unavailable: z.boolean().optional().catch(undefined),
   device_info: z.string().catch(""),
   metadata: z.record(z.string(), z.unknown()).catch({}),
   owner_id: z.string().nullable().catch(null),

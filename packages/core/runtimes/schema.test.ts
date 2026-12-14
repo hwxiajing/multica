@@ -33,3 +33,9 @@ describe("runtime concurrency cap response contract", () => {
     expect(parsed.name).toBe("Claude");
   });
 });
+
+it("accepts a Gateway availability report and ignores malformed values", () => {
+  const runtime = { id: "r", workspace_id: "w" };
+  expect(AgentRuntimeSchema.parse({ ...runtime, gateway_unavailable: true }).gateway_unavailable).toBe(true);
+  expect(AgentRuntimeSchema.parse({ ...runtime, gateway_unavailable: "true" }).gateway_unavailable).toBeUndefined();
+});

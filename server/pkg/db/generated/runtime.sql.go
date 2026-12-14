@@ -451,7 +451,7 @@ func (q *Queries) FailTasksForOfflineRuntimes(ctx context.Context, arg FailTasks
 }
 
 const findLegacyRuntimesByDaemonID = `-- name: FindLegacyRuntimesByDaemonID :many
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE workspace_id = $1
   AND provider = $2
   AND LOWER(daemon_id) = LOWER($3)
@@ -507,6 +507,8 @@ func (q *Queries) FindLegacyRuntimesByDaemonID(ctx context.Context, arg FindLega
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -566,7 +568,7 @@ func (q *Queries) ForceOfflineRuntimesByIDs(ctx context.Context, runtimeIds []pg
 }
 
 const getAgentRuntime = `-- name: GetAgentRuntime :one
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE id = $1
 `
 
@@ -593,12 +595,14 @@ func (q *Queries) GetAgentRuntime(ctx context.Context, id pgtype.UUID) (AgentRun
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
 
 const getAgentRuntimeForWorkspace = `-- name: GetAgentRuntimeForWorkspace :one
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE id = $1 AND workspace_id = $2
 `
 
@@ -630,6 +634,8 @@ func (q *Queries) GetAgentRuntimeForWorkspace(ctx context.Context, arg GetAgentR
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
@@ -698,7 +704,7 @@ func (q *Queries) GetAgentRuntimeMaxConcurrentTasks(ctx context.Context, id pgty
 }
 
 const getAgentRuntimes = `-- name: GetAgentRuntimes :many
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE id = ANY($1::uuid[])
 `
 
@@ -736,6 +742,8 @@ func (q *Queries) GetAgentRuntimes(ctx context.Context, ids []pgtype.UUID) ([]Ag
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -812,7 +820,7 @@ func (q *Queries) ListAgentRuntimeIDsByWorkspace(ctx context.Context, workspaceI
 }
 
 const listAgentRuntimes = `-- name: ListAgentRuntimes :many
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE workspace_id = $1
 ORDER BY created_at ASC
 `
@@ -846,6 +854,8 @@ func (q *Queries) ListAgentRuntimes(ctx context.Context, workspaceID pgtype.UUID
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -858,7 +868,7 @@ func (q *Queries) ListAgentRuntimes(ctx context.Context, workspaceID pgtype.UUID
 }
 
 const listAgentRuntimesByOwner = `-- name: ListAgentRuntimesByOwner :many
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE workspace_id = $1 AND owner_id = $2
 ORDER BY created_at ASC
 `
@@ -897,6 +907,8 @@ func (q *Queries) ListAgentRuntimesByOwner(ctx context.Context, arg ListAgentRun
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1188,7 +1200,7 @@ func (q *Queries) ListRuntimeOwnersByDaemon(ctx context.Context, arg ListRuntime
 }
 
 const listSharedAgentRuntimesForUpdate = `-- name: ListSharedAgentRuntimesForUpdate :many
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE workspace_id = $1 AND $2::uuid = ANY(shared_with)
 ORDER BY id
 FOR NO KEY UPDATE
@@ -1228,6 +1240,8 @@ func (q *Queries) ListSharedAgentRuntimesForUpdate(ctx context.Context, arg List
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1297,7 +1311,7 @@ func (q *Queries) ListStaleOfflineRuntimeGCCandidates(ctx context.Context, arg L
 }
 
 const listVisibleAgentRuntimes = `-- name: ListVisibleAgentRuntimes :many
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE workspace_id = $1
   AND (owner_id = $2 OR visibility = 'public' OR (visibility = 'private' AND $2 = ANY(shared_with)))
 ORDER BY created_at ASC
@@ -1340,6 +1354,8 @@ func (q *Queries) ListVisibleAgentRuntimes(ctx context.Context, arg ListVisibleA
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1352,7 +1368,7 @@ func (q *Queries) ListVisibleAgentRuntimes(ctx context.Context, arg ListVisibleA
 }
 
 const lockAgentRuntime = `-- name: LockAgentRuntime :one
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE id = $1
 FOR UPDATE
 `
@@ -1393,12 +1409,14 @@ func (q *Queries) LockAgentRuntime(ctx context.Context, id pgtype.UUID) (AgentRu
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
 
 const lockAgentRuntimeForAccessChange = `-- name: LockAgentRuntimeForAccessChange :one
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // Binding and visibility writers share this lock and recheck access under it.
@@ -1427,12 +1445,14 @@ func (q *Queries) LockAgentRuntimeForAccessChange(ctx context.Context, id pgtype
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
 
 const lockAgentRuntimeForClaimDelivery = `-- name: LockAgentRuntimeForClaimDelivery :one
-SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks FROM agent_runtime
+SELECT id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at FROM agent_runtime
 WHERE id = $1
 FOR NO KEY UPDATE
 `
@@ -1467,6 +1487,8 @@ func (q *Queries) LockAgentRuntimeForClaimDelivery(ctx context.Context, id pgtyp
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
@@ -1661,7 +1683,7 @@ const markAgentRuntimeOnline = `-- name: MarkAgentRuntimeOnline :one
 UPDATE agent_runtime
 SET status = 'online', last_seen_at = now(), updated_at = now()
 WHERE id = $1
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at
 `
 
 // Used on the offline→online transition (and on first heartbeat after
@@ -1690,6 +1712,8 @@ func (q *Queries) MarkAgentRuntimeOnline(ctx context.Context, id pgtype.UUID) (A
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
@@ -2164,7 +2188,7 @@ const updateAgentRuntimeCustomName = `-- name: UpdateAgentRuntimeCustomName :one
 UPDATE agent_runtime
 SET custom_name = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at
 `
 
 type UpdateAgentRuntimeCustomNameParams struct {
@@ -2200,6 +2224,8 @@ func (q *Queries) UpdateAgentRuntimeCustomName(ctx context.Context, arg UpdateAg
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
@@ -2210,7 +2236,7 @@ SET custom_name = $1, updated_at = now()
 WHERE workspace_id = $2
   AND daemon_id = $3
   AND ($4::uuid IS NULL OR owner_id = $4)
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at
 `
 
 type UpdateAgentRuntimeCustomNameByDaemonParams struct {
@@ -2260,6 +2286,8 @@ func (q *Queries) UpdateAgentRuntimeCustomNameByDaemon(ctx context.Context, arg 
 			&i.CustomName,
 			&i.SharedWith,
 			&i.MaxConcurrentTasks,
+			&i.GatewayUnavailable,
+			&i.GatewayObservedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -2275,7 +2303,7 @@ const updateAgentRuntimeMaxConcurrentTasks = `-- name: UpdateAgentRuntimeMaxConc
 UPDATE agent_runtime
 SET max_concurrent_tasks = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at
 `
 
 type UpdateAgentRuntimeMaxConcurrentTasksParams struct {
@@ -2312,6 +2340,8 @@ func (q *Queries) UpdateAgentRuntimeMaxConcurrentTasks(ctx context.Context, arg 
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
 	return i, err
 }
@@ -2320,7 +2350,7 @@ const updateAgentRuntimeVisibility = `-- name: UpdateAgentRuntimeVisibility :one
 UPDATE agent_runtime
 SET visibility = $1, shared_with = $2::uuid[], updated_at = now()
 WHERE id = $3
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at
 `
 
 type UpdateAgentRuntimeVisibilityParams struct {
@@ -2357,7 +2387,44 @@ func (q *Queries) UpdateAgentRuntimeVisibility(ctx context.Context, arg UpdateAg
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 	)
+	return i, err
+}
+
+const updateJiuwenSwarmGatewayAvailability = `-- name: UpdateJiuwenSwarmGatewayAvailability :one
+WITH previous AS MATERIALIZED (
+    SELECT current_runtime.id, current_runtime.gateway_unavailable
+    FROM agent_runtime AS current_runtime
+    WHERE current_runtime.id = $3::uuid AND current_runtime.provider = 'jiuwenswarm' AND current_runtime.runtime_mode = 'local'
+        AND (current_runtime.gateway_observed_at IS NULL OR current_runtime.gateway_observed_at < $2::timestamptz)
+    FOR NO KEY UPDATE
+)
+UPDATE agent_runtime AS runtime
+SET gateway_unavailable = $1::boolean, gateway_observed_at = $2::timestamptz
+FROM previous
+WHERE runtime.id = previous.id
+RETURNING runtime.workspace_id, (previous.gateway_unavailable <> runtime.gateway_unavailable)::boolean AS changed
+`
+
+type UpdateJiuwenSwarmGatewayAvailabilityParams struct {
+	Unavailable bool               `json:"unavailable"`
+	ObservedAt  pgtype.Timestamptz `json:"observed_at"`
+	RuntimeID   pgtype.UUID        `json:"runtime_id"`
+}
+
+type UpdateJiuwenSwarmGatewayAvailabilityRow struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	Changed     bool        `json:"changed"`
+}
+
+// Keep daemon liveness independent and reject older observations that arrive
+// after a newer heartbeat on another transport.
+func (q *Queries) UpdateJiuwenSwarmGatewayAvailability(ctx context.Context, arg UpdateJiuwenSwarmGatewayAvailabilityParams) (UpdateJiuwenSwarmGatewayAvailabilityRow, error) {
+	row := q.db.QueryRow(ctx, updateJiuwenSwarmGatewayAvailability, arg.Unavailable, arg.ObservedAt, arg.RuntimeID)
+	var i UpdateJiuwenSwarmGatewayAvailabilityRow
+	err := row.Scan(&i.WorkspaceID, &i.Changed)
 	return i, err
 }
 
@@ -2389,7 +2456,7 @@ DO UPDATE SET
     updated_at = now()
 WHERE $10::uuid IS NULL
    OR agent_runtime.owner_id = $10::uuid
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, (xmax = 0) AS inserted
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at, (xmax = 0) AS inserted
 `
 
 type UpsertAgentRuntimeParams struct {
@@ -2425,6 +2492,8 @@ type UpsertAgentRuntimeRow struct {
 	CustomName         pgtype.Text        `json:"custom_name"`
 	SharedWith         []pgtype.UUID      `json:"shared_with"`
 	MaxConcurrentTasks pgtype.Int4        `json:"max_concurrent_tasks"`
+	GatewayUnavailable bool               `json:"gateway_unavailable"`
+	GatewayObservedAt  pgtype.Timestamptz `json:"gateway_observed_at"`
 	Inserted           bool               `json:"inserted"`
 }
 
@@ -2477,6 +2546,8 @@ func (q *Queries) UpsertAgentRuntime(ctx context.Context, arg UpsertAgentRuntime
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 		&i.Inserted,
 	)
 	return i, err
@@ -2512,7 +2583,7 @@ DO UPDATE SET
     updated_at = now()
 WHERE $11::uuid IS NULL
    OR agent_runtime.owner_id = $11::uuid
-RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, (xmax = 0) AS inserted
+RETURNING id, workspace_id, daemon_id, name, runtime_mode, provider, status, device_info, metadata, last_seen_at, created_at, updated_at, owner_id, legacy_daemon_id, visibility, profile_id, custom_name, shared_with, max_concurrent_tasks, gateway_unavailable, gateway_observed_at, (xmax = 0) AS inserted
 `
 
 type UpsertAgentRuntimeWithProfileParams struct {
@@ -2549,6 +2620,8 @@ type UpsertAgentRuntimeWithProfileRow struct {
 	CustomName         pgtype.Text        `json:"custom_name"`
 	SharedWith         []pgtype.UUID      `json:"shared_with"`
 	MaxConcurrentTasks pgtype.Int4        `json:"max_concurrent_tasks"`
+	GatewayUnavailable bool               `json:"gateway_unavailable"`
+	GatewayObservedAt  pgtype.Timestamptz `json:"gateway_observed_at"`
 	Inserted           bool               `json:"inserted"`
 }
 
@@ -2595,6 +2668,8 @@ func (q *Queries) UpsertAgentRuntimeWithProfile(ctx context.Context, arg UpsertA
 		&i.CustomName,
 		&i.SharedWith,
 		&i.MaxConcurrentTasks,
+		&i.GatewayUnavailable,
+		&i.GatewayObservedAt,
 		&i.Inserted,
 	)
 	return i, err

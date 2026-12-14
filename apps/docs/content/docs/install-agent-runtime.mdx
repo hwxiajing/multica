@@ -153,6 +153,8 @@ Install a supported Node.js release (`>=22.19 <23` or `>=24 <27`) and run `npm i
 
 Install JiuwenSwarm with ACP support and confirm that `jiuwenswarm-acp --version` prints a version. Start the JiuwenSwarm Gateway and set `GATEWAY_URL` in the daemon environment. Put `jiuwenswarm-acp` on `PATH` or set `MULTICA_JIUWENSWARM_PATH` to its executable path.
 
+Use a JiuwenSwarm version that loads workspace `AGENTS.md` natively. Multica writes its runtime brief to that file in the task working directory. When the Gateway advertises Code session support, new sessions start in single-agent Code mode. Existing sessions keep their saved mode.
+
 </Accordion>
 
 <Accordion title="Muse Code" id="muse-code">

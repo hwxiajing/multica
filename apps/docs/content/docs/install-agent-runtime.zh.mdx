@@ -148,6 +148,8 @@ Multica 使用 `amp --execute --stream-json --executor local`，通过标准输�
 
 安装支持 ACP 的 JiuwenSwarm，并确认 `jiuwenswarm-acp --version` 能输出版本号。启动 JiuwenSwarm Gateway，在 daemon 的环境中设置 `GATEWAY_URL`。将 `jiuwenswarm-acp` 加入 `PATH`，或通过 `MULTICA_JIUWENSWARM_PATH` 指定可执行文件路径。
 
+请使用原生加载工作区 `AGENTS.md` 的 JiuwenSwarm 版本。Multica 将简报写入任务工作目录下的该文件。Gateway 声明支持 Code 会话时，Multica 以单智能体 Code 模式新建会话。已有会话沿用保存的模式。
+
 </Accordion>
 
 <Accordion title="Muse Code" id="muse-code">

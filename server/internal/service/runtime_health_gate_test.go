@@ -157,6 +157,13 @@ func TestRuntimeHealthGatesClaimsAndStaleDispatchRecovery(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE agent_runtime SET last_seen_at = now() WHERE id = $1`, runtimeID); err != nil {
 		t.Fatalf("refresh runtime heartbeat: %v", err)
 	}
+	if _, err := pool.Exec(ctx, `UPDATE agent_runtime SET gateway_unavailable = true WHERE id = $1`, runtimeID); err != nil {
+		t.Fatal(err)
+	}
+	assertNoClaim("Gateway outage with a fresh daemon heartbeat", runtimeID)
+	if _, err := pool.Exec(ctx, `UPDATE agent_runtime SET gateway_unavailable = false WHERE id = $1`, runtimeID); err != nil {
+		t.Fatal(err)
+	}
 	claimed, err := claim(runtimeID)
 	if err != nil {
 		t.Fatalf("fresh runtime claim: %v", err)

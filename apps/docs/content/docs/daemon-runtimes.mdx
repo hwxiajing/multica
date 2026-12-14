@@ -102,6 +102,8 @@ Once registered, a runtime keeps a persistent connection. When a new run enters 
 
 The daemon sends a heartbeat every 15 seconds. The server combines heartbeats and connection state to decide whether a runtime is online; after a daemon exits unexpectedly, the runtime is marked offline within about 3 minutes at the latest. For the first 5 minutes after losing contact, the **Runtimes** page shows it as "Recently lost", then as "Offline".
 
+For JiuwenSwarm, Multica also checks the ACP connection to the configured Gateway. If the Gateway becomes unavailable, this runtime goes offline and queued runs wait. When the connection returns, the same runtime comes back online automatically.
+
 When a runtime is offline:
 
 - Runs already queued wait for the runtime to recover; they do not move to another computer. A queued run fails only once the runtime has stopped heartbeating for longer than the reconnect grace **and** the run has itself been queued that long. A runtime that is merely busy keeps its backlog, and work assigned to an already-offline runtime still gets a full grace period to wait.

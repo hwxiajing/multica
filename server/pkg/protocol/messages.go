@@ -1,6 +1,9 @@
 package protocol
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 const (
 	DaemonCapabilitySkillBundlesV1      = "skill-bundles-v1"
@@ -471,7 +474,14 @@ type DaemonHeartbeatRequestPayload struct {
 	SupportsBatchImport bool   `json:"supports_batch_import,omitempty"`
 	// SupportsQueuedUpdate: the daemon can hold a deferrable update while
 	// busy and install it once idle (see DaemonHeartbeatPendingUpdate).
-	SupportsQueuedUpdate bool `json:"supports_queued_update,omitempty"`
+	SupportsQueuedUpdate bool                 `json:"supports_queued_update,omitempty"`
+	GatewayHealth        *DaemonGatewayHealth `json:"gateway_health,omitempty"`
+}
+
+// DaemonGatewayHealth is a provider probe, independent of daemon liveness.
+type DaemonGatewayHealth struct {
+	Unavailable bool      `json:"unavailable"`
+	ObservedAt  time.Time `json:"observed_at"`
 }
 
 // DaemonHeartbeatAckPayload is the server's reply to DaemonHeartbeatRequestPayload.

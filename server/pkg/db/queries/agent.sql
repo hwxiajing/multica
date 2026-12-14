@@ -850,6 +850,7 @@ WHERE id = (
                 OR r.visibility = 'private'
             )
             AND r.status = 'online'
+            AND NOT r.gateway_unavailable
             AND COALESCE(r.last_seen_at, r.updated_at) >=
                 now() - make_interval(secs => @runtime_stale_secs::double precision)
       )
@@ -984,6 +985,7 @@ WHERE id = (
                 )
             )
             AND r.status = 'online'
+            AND NOT r.gateway_unavailable
             AND COALESCE(r.last_seen_at, r.updated_at) >=
                 now() - make_interval(secs => @runtime_stale_secs::double precision)
       )
@@ -1031,6 +1033,7 @@ WITH candidates AS MATERIALIZED (
                 )
             )
             AND r.status = 'online'
+            AND NOT r.gateway_unavailable
             AND COALESCE(r.last_seen_at, r.updated_at) >=
                 now() - make_interval(secs => @runtime_stale_secs::double precision)
       )

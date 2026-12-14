@@ -28,6 +28,10 @@ function makeRuntime(overrides: Partial<AgentRuntime> = {}): AgentRuntime {
 }
 
 describe("deriveRuntimeHealth", () => {
+  it("shows a failed Gateway probe as offline even with a fresh heartbeat", () => {
+    expect(deriveRuntimeHealth(makeRuntime({ gateway_unavailable: true }), FIXED_NOW)).toBe("offline");
+  });
+
   it("returns online when status is online (regardless of last_seen_at)", () => {
     expect(
       deriveRuntimeHealth(makeRuntime({ status: "online", last_seen_at: null }), FIXED_NOW),

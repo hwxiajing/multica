@@ -752,3 +752,19 @@ SELECT pg_advisory_xact_lock(hashtextextended(sqlc.arg('runtime_id')::uuid::text
 -- idx_agent_task_queue_runtime_active (migration 606).
 SELECT count(*) FROM agent_task_queue
 WHERE runtime_id = $1 AND status IN ('dispatched', 'running', 'waiting_local_directory');
+
+-- name: UpdateJiuwenSwarmGatewayAvailability :one
+-- Keep daemon liveness independent and reject older observations that arrive
+-- after a newer heartbeat on another transport.
+WITH previous AS MATERIALIZED (
+    SELECT current_runtime.id, current_runtime.gateway_unavailable
+    FROM agent_runtime AS current_runtime
+    WHERE current_runtime.id = @runtime_id::uuid AND current_runtime.provider = 'jiuwenswarm' AND current_runtime.runtime_mode = 'local'
+        AND (current_runtime.gateway_observed_at IS NULL OR current_runtime.gateway_observed_at < @observed_at::timestamptz)
+    FOR NO KEY UPDATE
+)
+UPDATE agent_runtime AS runtime
+SET gateway_unavailable = @unavailable::boolean, gateway_observed_at = @observed_at::timestamptz
+FROM previous
+WHERE runtime.id = previous.id
+RETURNING runtime.workspace_id, (previous.gateway_unavailable <> runtime.gateway_unavailable)::boolean AS changed;

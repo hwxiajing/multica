@@ -12,9 +12,10 @@ const FIVE_MINUTES_MS = 5 * 60 * 1000;
 const LONG_OFFLINE_THRESHOLD_MS = 6 * 24 * 3600 * 1000; // 6 days
 
 export function deriveRuntimeHealth(
-  runtime: Pick<AgentRuntime, "status" | "last_seen_at">,
+  runtime: Pick<AgentRuntime, "status" | "last_seen_at" | "gateway_unavailable">,
   now: number,
 ): RuntimeHealth {
+  if (runtime.gateway_unavailable === true) return "offline";
   if (runtime.status === "online") return "online";
 
   // No last_seen timestamp ever recorded — treat as long-offline. This is

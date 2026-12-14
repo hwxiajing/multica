@@ -33,14 +33,15 @@ type AgentRuntimeResponse struct {
 	// CustomName is the user-set display override (MUL-4217); null when the
 	// runtime still uses its daemon-proposed Name. Clients show
 	// CustomName ?? Name and seed the rename field from this raw value.
-	CustomName   *string `json:"custom_name"`
-	RuntimeMode  string  `json:"runtime_mode"`
-	Provider     string  `json:"provider"`
-	LaunchHeader string  `json:"launch_header"`
-	Status       string  `json:"status"`
-	DeviceInfo   string  `json:"device_info"`
-	Metadata     any     `json:"metadata"`
-	OwnerID      *string `json:"owner_id"`
+	CustomName         *string `json:"custom_name"`
+	RuntimeMode        string  `json:"runtime_mode"`
+	Provider           string  `json:"provider"`
+	LaunchHeader       string  `json:"launch_header"`
+	Status             string  `json:"status"`
+	GatewayUnavailable bool    `json:"gateway_unavailable,omitempty"`
+	DeviceInfo         string  `json:"device_info"`
+	Metadata           any     `json:"metadata"`
+	OwnerID            *string `json:"owner_id"`
 	// Visibility is "private" (owner plus explicit SharedWith grants) or
 	// "public" (any workspace member can). See migration 083 and
 	// canUseRuntimeForAgent.
@@ -66,6 +67,10 @@ func runtimeToResponse(rt db.AgentRuntime) AgentRuntimeResponse {
 		metadata = map[string]any{}
 	}
 
+	status := rt.Status
+	if rt.GatewayUnavailable {
+		status = "offline"
+	}
 	return AgentRuntimeResponse{
 		ID:                 uuidToString(rt.ID),
 		WorkspaceID:        uuidToString(rt.WorkspaceID),
@@ -75,7 +80,8 @@ func runtimeToResponse(rt db.AgentRuntime) AgentRuntimeResponse {
 		RuntimeMode:        rt.RuntimeMode,
 		Provider:           rt.Provider,
 		LaunchHeader:       agent.LaunchHeader(rt.Provider),
-		Status:             rt.Status,
+		Status:             status,
+		GatewayUnavailable: rt.GatewayUnavailable,
 		DeviceInfo:         rt.DeviceInfo,
 		Metadata:           metadata,
 		OwnerID:            uuidToPtr(rt.OwnerID),

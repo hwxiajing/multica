@@ -1,10 +1,13 @@
 package daemon
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 )
 
 func TestJiuwenSwarmDetectedWithExecutableOverride(t *testing.T) {
@@ -24,5 +27,27 @@ func TestJiuwenSwarmDetectedWithExecutableOverride(t *testing.T) {
 	}
 	if got := cfg.Agents["jiuwenswarm"].Path; canonicalExecutablePath(got) != canonicalExecutablePath(bin) {
 		t.Fatalf("detected executable = %q, want %q", got, bin)
+	}
+}
+
+func TestJiuwenSwarmProbeConfirmationAndRecovery(t *testing.T) {
+	now := time.Now()
+	var state jiuwenSwarmProbeState
+	state.observe(now, false, nil)
+	state.observe(now.Add(time.Second), false, context.DeadlineExceeded)
+	if state.health.Unavailable || !state.health.ObservedAt.Equal(now) {
+		t.Fatalf("one timeout changed healthy observation: %+v", state.health)
+	}
+	state.observe(now.Add(2*time.Second), false, context.DeadlineExceeded)
+	if !state.health.Unavailable {
+		t.Fatal("two timeouts did not mark Gateway unavailable")
+	}
+	state.observe(now.Add(3*time.Second), false, nil)
+	if state.health.Unavailable || state.failures != 0 {
+		t.Fatalf("success did not clear failure: %+v", state)
+	}
+	state.observe(now.Add(4*time.Second), true, errors.New("gateway unreachable"))
+	if !state.health.Unavailable {
+		t.Fatal("explicit connection failure did not mark Gateway unavailable")
 	}
 }

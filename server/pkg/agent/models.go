@@ -2132,7 +2132,9 @@ type acpDiscoveryProvider struct {
 	// build — so a provider does not have to spend a second process asking the
 	// binary what it is. It cannot fail discovery: a provider that learns
 	// nothing useful here must degrade, not abort.
-	inspectInit func(json.RawMessage)
+	inspectInit    func(json.RawMessage)
+	initializeOnly bool
+	probeStderr    *stderrTail
 }
 
 // discoverACPModels runs the ACP handshake for any agent CLI that
@@ -2193,18 +2195,41 @@ func discoverACPModels(ctx context.Context, runtimeCmd Command, p acpDiscoveryPr
 	// Discard stderr; noisy logs here don't help us and we don't
 	// want them bleeding into the daemon log every 60s.
 	cmd.Stderr = io.Discard
+	if p.probeStderr != nil {
+		cmd.Stderr = p.probeStderr
+		cmd.WaitDelay = time.Second
+	}
 	if err := startOwnedProcessTree(cmd, runtimeCmd.logger); err != nil {
 		return fail("process start", err)
 	}
-	// Ensure the child process and everything it spawned are always reaped.
-	// This probe runs on a discovery schedule, so a leaked ACP server here
-	// accumulates rather than showing up once.
-	defer func() {
-		_ = stdin.Close()
-		signalProcessGroup(cmd, syscall.SIGKILL)
-		_, _ = cmd.Process.Wait()
-		releaseProcessGroup(cmd)
-	}()
+	if p.initializeOnly {
+		// A wrapper may leave a child holding stdout when its own process
+		// exits. Kill the whole tree on deadline so a blocked scan returns.
+		stopped := make(chan struct{})
+		stop := context.AfterFunc(runCtx, func() {
+			signalProcessGroup(cmd, syscall.SIGKILL)
+			close(stopped)
+		})
+		defer func() {
+			if !stop() {
+				<-stopped
+			}
+			_ = stdin.Close()
+			signalProcessGroup(cmd, syscall.SIGKILL)
+			_ = cmd.Wait()
+			releaseProcessGroup(cmd)
+		}()
+	} else {
+		// Ensure the child process and everything it spawned are always reaped.
+		// This probe runs on a discovery schedule, so a leaked ACP server here
+		// accumulates rather than showing up once.
+		defer func() {
+			_ = stdin.Close()
+			signalProcessGroup(cmd, syscall.SIGKILL)
+			_, _ = cmd.Process.Wait()
+			releaseProcessGroup(cmd)
+		}()
+	}
 
 	scanner := bufio.NewScanner(stdout)
 	scanner.Buffer(make([]byte, 0, 1024*1024), 4*1024*1024)
@@ -2294,6 +2319,15 @@ func discoverACPModels(ctx context.Context, runtimeCmd Command, p acpDiscoveryPr
 	})
 	if err != nil {
 		return fail("initialize", err)
+	}
+	if p.initializeOnly {
+		var result struct {
+			ProtocolVersion int `json:"protocolVersion"`
+		}
+		if err := json.Unmarshal(initResult, &result); err != nil || result.ProtocolVersion != 1 {
+			return fail("initialize", errors.New("invalid ACP initialize response"))
+		}
+		return nil, nil
 	}
 	if p.inspectInit != nil {
 		p.inspectInit(initResult)

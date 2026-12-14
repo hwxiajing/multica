@@ -1816,6 +1816,27 @@ type heartbeatMetrics struct {
 // lease. Auth and request decoding also remain transport-specific.
 func (h *Handler) processHeartbeat(ctx context.Context, runtimeID string, req protocol.DaemonHeartbeatRequestPayload) (*protocol.DaemonHeartbeatAckPayload, heartbeatMetrics, error) {
 	var m heartbeatMetrics
+	if health := req.GatewayHealth; health != nil && !health.ObservedAt.IsZero() {
+		runtimeUUID, err := util.ParseUUID(runtimeID)
+		if err != nil {
+			return nil, m, err
+		}
+		result, err := h.Queries.UpdateJiuwenSwarmGatewayAvailability(ctx, db.UpdateJiuwenSwarmGatewayAvailabilityParams{
+			RuntimeID:   runtimeUUID,
+			ObservedAt:  pgtype.Timestamptz{Time: health.ObservedAt, Valid: true},
+			Unavailable: health.Unavailable,
+		})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, m, err
+		}
+		if result.Changed {
+			h.PublishRuntimeRefresh(uuidToString(result.WorkspaceID), "system", "", "gateway_availability")
+			if !health.Unavailable {
+				// Claims made during the outage may have cached an empty result.
+				h.TaskService.NotifyRuntimeMayHaveWork(runtimeUUID)
+			}
+		}
+	}
 
 	slog.Debug("daemon heartbeat", "runtime_id", runtimeID)
 

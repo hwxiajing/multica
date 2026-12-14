@@ -388,7 +388,7 @@ func (h *Handler) authorizeBuilderRuntime(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusForbidden, "this runtime is private; ask its owner to grant you access")
 		return false
 	}
-	if runtime.Status != "online" {
+	if runtime.Status != "online" || runtime.GatewayUnavailable {
 		writeError(w, http.StatusConflict, fmt.Sprintf("runtime must be online to %s an agent builder session", verb))
 		return false
 	}

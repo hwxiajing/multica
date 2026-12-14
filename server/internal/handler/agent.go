@@ -1200,6 +1200,9 @@ func (h *Handler) loadAgentRuntimeAvailability(ctx context.Context, agents []db.
 }
 
 func deriveAgentRuntimeAvailability(runtime db.AgentRuntime, now time.Time) string {
+	if runtime.GatewayUnavailable {
+		return "offline"
+	}
 	status := pgtype.Text{String: runtime.Status, Valid: runtime.Status != ""}
 	return deriveRuntimeAvailability(status, runtime.LastSeenAt, now)
 }

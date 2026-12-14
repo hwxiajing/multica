@@ -19,7 +19,7 @@ import type {
   Workload,
 } from "./types";
 
-type RuntimeLiveness = Pick<AgentRuntime, "status" | "last_seen_at">;
+type RuntimeLiveness = Pick<AgentRuntime, "status" | "last_seen_at" | "gateway_unavailable">;
 
 function runtimeAvailabilityFromAgent(agent: Agent): AgentAvailability | null {
   const availability = agent.runtime_availability;
