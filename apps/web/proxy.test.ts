@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
+import { LANDING_PATH_PREFIXES, LANDING_ROUTES } from "./lib/landing-locale-path";
 import { MULTICA_LOCALE_HEADER } from "./lib/locale-routing";
 import { config, proxy } from "./proxy";
 
@@ -91,11 +92,9 @@ describe("proxy legacy workspace route redirects", () => {
   });
 
   it("sends logged-in legacy URLs without a last workspace cookie to login", () => {
-    // Not root: the root-path rule below leaves "/" on the public site for the
-    // official marketing hosts even with a session, so bouncing there would
-    // dead-end on the landing page. /login resolves against the workspace list
-    // instead. The deep-link query is dropped because feeding a legacy path
-    // back through `next` would return here and loop.
+    // /login resolves against the workspace list instead. The deep-link query
+    // is dropped because feeding a legacy path back through `next` would
+    // return here and loop.
     expect(
       redirectLocation("/squads?view=members", { multica_logged_in: "1" }),
     ).toBe("https://app.multica.test/login");
@@ -121,9 +120,11 @@ describe("proxy legacy workspace route redirects", () => {
   });
 
   it.each(["multica.ai", "www.multica.ai"])(
-    "does not redirect public marketing root on %s",
+    "sends the root to the last workspace on %s as well",
     (host) => {
-      expect(redirectLocation("/", sessionCookies, host)).toBeNull();
+      expect(redirectLocation("/", sessionCookies, host)).toBe(
+        `https://${host}/acme/issues`,
+      );
     },
   );
 
@@ -279,6 +280,13 @@ describe("proxy root and locale handling", () => {
     );
   });
 
+  it("sends logged-out root visits to login", () => {
+    const res = proxy(makeRequest("/"));
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://app.multica.test/login");
+  });
+
   it("forwards locale on login requests", () => {
     const res = proxy(makeRequest("/login", { "multica-locale": "zh-Hans" }));
 
@@ -290,50 +298,54 @@ describe("proxy root and locale handling", () => {
   });
 });
 
-describe("proxy marketing-site language URLs", () => {
+describe("proxy home and marketing-site addresses", () => {
   const localeOf = (res: Response) => res.headers.get(`x-middleware-request-${MULTICA_LOCALE_HEADER}`);
-  const withAcceptLanguage = (path: string, acceptLanguage: string) =>
-    new NextRequest(`https://www.multica.ai${path}`, { headers: { "accept-language": acceptLanguage } });
+  const login = "https://app.multica.test/login";
+  const lastWorkspace = "https://app.multica.test/acme/issues";
 
-  it.each([
-    ["/zh", "/", "zh-Hans"],
-    ["/zh/pricing", "/pricing", "zh-Hans"],
-    ["/ko/usecases/auto-data-analysis", "/usecases/auto-data-analysis", "ko"],
-    ["/ja/about?ref=x", "/about?ref=x", "ja"],
-  ])("serves %s as %s in its language", (path, page, locale) => {
-    const res = proxy(makeRequest(path, { "multica-locale": "en" }));
+  it.each([...LANDING_ROUTES])(
+    "sends /%s to login when there is no session",
+    (route) => {
+      expect(redirectLocation(`/${route}`)).toBe(login);
+    },
+  );
 
-    expect(res.headers.get("location")).toBeNull();
-    expect(res.headers.get("x-middleware-rewrite")).toBe(`https://app.multica.test${page}`);
-    expect(localeOf(res)).toBe(locale);
-  });
+  it.each([...LANDING_ROUTES])(
+    "sends /%s to the last workspace for a signed-in session",
+    (route) => {
+      expect(
+        redirectLocation(`/${route}`, {
+          multica_logged_in: "1",
+          last_workspace_slug: "acme",
+        }),
+      ).toBe(lastWorkspace);
+    },
+  );
 
-  it("keeps English URLs English for visitors who have not picked a language", () => {
-    const res = proxy(withAcceptLanguage("/pricing", "zh-CN,zh;q=0.9"));
+  it.each(Object.keys(LANDING_PATH_PREFIXES))(
+    "sends /%s and the marketing pages under it to login when there is no session",
+    (prefix) => {
+      expect(redirectLocation(`/${prefix}`)).toBe(login);
+      expect(redirectLocation(`/${prefix}/pricing`)).toBe(login);
+      expect(redirectLocation(`/${prefix}/usecases/auto-data-analysis`)).toBe(login);
+    },
+  );
 
-    expect(res.headers.get("location")).toBeNull();
-    expect(res.headers.get("x-middleware-rewrite")).toBeNull();
-    expect(localeOf(res)).toBe("en");
-  });
+  it.each(["/", "/pricing", "/zh/pricing"])(
+    "sends %s to login for a session without a last workspace",
+    (path) => {
+      expect(redirectLocation(path, { multica_logged_in: "1" })).toBe(login);
+    },
+  );
 
-  it("keeps locales without a translated site on the English URL", () => {
-    const res = proxy(makeRequest("/about", { "multica-locale": "fr" }));
-
-    expect(res.headers.get("location")).toBeNull();
-    expect(localeOf(res)).toBe("fr");
-  });
-
-  it.each([
-    ["/", { "multica-locale": "zh-Hans" }, "/zh"],
-    ["/pricing?plan=team", { "multica-locale": "ko" }, "/ko/pricing?plan=team"],
-    ["/about", { "multica-locale": "zh-Hant" }, "/zh/about"],
-  ])("sends %s to the language the visitor picked", (path, cookies, location) => {
-    expect(redirectLocation(path, cookies, "www.multica.ai")).toBe(`https://www.multica.ai${location}`);
+  it("keeps the query string of the address on its way to login", () => {
+    expect(redirectLocation("/ja/about?ref=x")).toBe(`${login}?ref=x`);
   });
 
   it("leaves app routes under a language-like slug to the app", () => {
     const res = proxy(makeRequest("/zh/issues", { "multica-locale": "ja" }));
 
+    expect(res.headers.get("location")).toBeNull();
     expect(res.headers.get("x-middleware-rewrite")).toBeNull();
     expect(localeOf(res)).toBe("ja");
   });
@@ -341,6 +353,7 @@ describe("proxy marketing-site language URLs", () => {
   it("keeps the bare root of an existing workspace with a language slug", () => {
     const res = proxy(makeRequest("/ko", { multica_logged_in: "1", last_workspace_slug: "ko" }));
 
+    expect(res.headers.get("location")).toBeNull();
     expect(res.headers.get("x-middleware-rewrite")).toBeNull();
   });
 });
