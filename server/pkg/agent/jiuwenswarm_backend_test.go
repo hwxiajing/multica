@@ -42,25 +42,6 @@ func startFakeJiuwenSwarm(t *testing.T) (*Session, string) {
 	return startFakeJiuwenSwarmWithScript(t, fakeACPRecordingScript(recordPath, "ses_new", `{}`), recordPath), recordPath
 }
 
-// TestJiuwenSwarmInitializeDoesNotClaimTerminal checks that initialize does not offer a client terminal, so commands run with the gateway's own bash tool.
-func TestJiuwenSwarmInitializeDoesNotClaimTerminal(t *testing.T) {
-	t.Parallel()
-
-	session, recordPath := startFakeJiuwenSwarm(t)
-	select {
-	case <-session.Result:
-	case <-time.After(10 * time.Second):
-		t.Fatal("timeout waiting for result")
-	}
-
-	initFrame := findRecordedFrame(t, recordPath, "initialize")
-	initParams := initFrame["params"].(map[string]any)
-	capabilities := initParams["clientCapabilities"].(map[string]any)
-	if capabilities["terminal"] == true {
-		t.Fatalf("initialize.clientCapabilities.terminal = %#v, want a value other than true", capabilities["terminal"])
-	}
-}
-
 // TestJiuwenSwarmCompletedRunPublishesTerminalBoundary checks that a completed run is already decided when its result reaches the daemon.
 func TestJiuwenSwarmCompletedRunPublishesTerminalBoundary(t *testing.T) {
 	t.Parallel()

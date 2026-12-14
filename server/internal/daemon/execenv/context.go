@@ -19,12 +19,6 @@ import (
 // sandbox strips all MULTICA_* env vars before invoking `multica`.
 const TaskContextMarkerRelPath = ".multica/daemon_task_context.json"
 
-// TaskEnvRelPath is the file beside the task-context marker that carries the
-// MULTICA_* variables of a task whose commands start outside the daemon and
-// cannot inherit its environment. The daemon writes it before the run and
-// removes it when the run ends.
-const TaskEnvRelPath = ".multica/task_env.json"
-
 // TaskContextMarkerManagedBy is the marker discriminator the CLI checks before
 // treating TaskContextMarkerRelPath as daemon-owned.
 const TaskContextMarkerManagedBy = "multica-daemon-task"

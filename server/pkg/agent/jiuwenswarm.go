@@ -80,7 +80,7 @@ func (b *jiuwenSwarmBackend) Execute(ctx context.Context, prompt string, opts Ex
 	c := &hermesClient{
 		cfg: b.cfg, stdin: stdin, pending: make(map[int]*pendingRPC),
 		pendingTools:    make(map[string]*pendingToolCall),
-		terminalEnabled: false, terminalCtx: runCtx, terminalCwd: cwd,
+		terminalEnabled: true, terminalCtx: runCtx, terminalCwd: cwd,
 		terminalEnv: cmd.Env, terminals: make(map[string]*acpTerminal),
 		onUsage:            opts.OnUsage,
 		acceptNotification: func(string) bool { return streaming.Load() },
@@ -179,7 +179,7 @@ func (b *jiuwenSwarmBackend) runSession(ctx context.Context, c *hermesClient, cw
 	init, err := c.request(ctx, "initialize", map[string]any{
 		"protocolVersion": 1,
 		"clientCapabilities": map[string]any{
-			"terminal": false,
+			"terminal": true,
 			"fs":       map[string]bool{"readTextFile": false, "writeTextFile": false},
 		},
 	})
