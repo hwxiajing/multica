@@ -168,6 +168,45 @@ func validateTaskIdentity(task Task) error {
 	return nil
 }
 
+// writeTaskEnvSidecar writes the MULTICA_* task variables beside the task-context marker for a runtime whose commands start outside the daemon and cannot inherit the task environment.
+func writeTaskEnvSidecar(workDir string, env map[string]string, logger *slog.Logger) {
+	if workDir == "" {
+		return
+	}
+	taskEnv := make(map[string]string, len(env))
+	for key, value := range env {
+		if strings.HasPrefix(key, "MULTICA_") && value != "" {
+			taskEnv[key] = value
+		}
+	}
+	if len(taskEnv) == 0 {
+		return
+	}
+	data, err := json.Marshal(taskEnv)
+	if err != nil {
+		logger.Warn("task env sidecar: marshal failed", "error", err)
+		return
+	}
+	path := filepath.Join(workDir, execenv.TaskEnvRelPath)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		logger.Warn("task env sidecar: mkdir failed", "error", err)
+		return
+	}
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		logger.Warn("task env sidecar: write failed", "error", err)
+	}
+}
+
+// removeTaskEnvSidecar deletes the task environment sidecar when the run that wrote it has ended.
+func removeTaskEnvSidecar(workDir string, logger *slog.Logger) {
+	if workDir == "" {
+		return
+	}
+	if err := os.Remove(filepath.Join(workDir, execenv.TaskEnvRelPath)); err != nil && !os.IsNotExist(err) {
+		logger.Warn("task env sidecar: cleanup failed", "error", err)
+	}
+}
+
 func taskScopedAuthToken(task Task) (string, error) {
 	token := strings.TrimSpace(task.AuthToken)
 	if token == "" {
@@ -9280,6 +9319,10 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	backend, err := agent.ResolveBackend(provider, backendConfig)
 	if err != nil {
 		return TaskResult{}, fmt.Errorf("create agent backend: %w", err)
+	}
+	if provider == "jiuwenswarm" {
+		writeTaskEnvSidecar(env.WorkDir, agentEnv, d.logger)
+		defer removeTaskEnvSidecar(env.WorkDir, d.logger)
 	}
 
 	// Two-tier model resolution: an explicit agent.model wins,

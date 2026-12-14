@@ -22,6 +22,7 @@ type jiuwenSwarmBackend struct {
 	cfg Config
 }
 
+// Execute sends Result only after its process tree has stopped and publishes TerminalObserved once the agent's own outcome is read, so a stopped run is acknowledged instead of reported as an unconfirmed cleanup.
 func (b *jiuwenSwarmBackend) Execute(ctx context.Context, prompt string, opts ExecOptions) (*Session, error) {
 	servers, err := buildACPMcpServers(opts.McpConfig, b.cfg.Logger)
 	if err != nil {
@@ -74,11 +75,12 @@ func (b *jiuwenSwarmBackend) Execute(ctx context.Context, prompt string, opts Ex
 	readerDone := make(chan struct{})
 	promptDone := make(chan hermesPromptResult, 1)
 	var streaming atomic.Bool
+	var terminalObserved atomic.Bool
 	var deliverable acpDeliverableTracker
 	c := &hermesClient{
 		cfg: b.cfg, stdin: stdin, pending: make(map[int]*pendingRPC),
 		pendingTools:    make(map[string]*pendingToolCall),
-		terminalEnabled: true, terminalCtx: runCtx, terminalCwd: cwd,
+		terminalEnabled: false, terminalCtx: runCtx, terminalCwd: cwd,
 		terminalEnv: cmd.Env, terminals: make(map[string]*acpTerminal),
 		onUsage:            opts.OnUsage,
 		acceptNotification: func(string) bool { return streaming.Load() },
@@ -113,6 +115,12 @@ func (b *jiuwenSwarmBackend) Execute(ctx context.Context, prompt string, opts Ex
 		result := Result{Status: "completed"}
 		stopSetupWatcher := context.AfterFunc(runCtx, stopProcess)
 		err := b.runSession(runCtx, c, cwd, servers, prompt, opts, &result, &streaming, stopSetupWatcher)
+		if isGatewayResetError(err) && c.sessionID != "" {
+			_ = c.notify("session/cancel", map[string]string{"sessionId": c.sessionID})
+		}
+		if runCtx.Err() == nil {
+			terminalObserved.Store(true)
+		}
 		stopSetupWatcher()
 		if err == nil && runCtx.Err() == nil {
 			waitForACPNotificationQuiescence(runCtx, activity, readerDone, acpNotificationQuietTime, time.Second)
@@ -164,19 +172,24 @@ func (b *jiuwenSwarmBackend) Execute(ctx context.Context, prompt string, opts Ex
 		result.DurationMs = time.Since(start).Milliseconds()
 		results <- result
 	}()
-	return &Session{Messages: messages, Result: results, CleanupRequired: true}, nil
+	return &Session{Messages: messages, Result: results, CleanupRequired: true, TerminalObserved: terminalObserved.Load}, nil
 }
 
 func (b *jiuwenSwarmBackend) runSession(ctx context.Context, c *hermesClient, cwd string, servers []any, prompt string, opts ExecOptions, result *Result, streaming *atomic.Bool, stopSetupWatcher func() bool) error {
 	init, err := c.request(ctx, "initialize", map[string]any{
 		"protocolVersion": 1,
 		"clientCapabilities": map[string]any{
-			"terminal": true,
+			"terminal": false,
 			"fs":       map[string]bool{"readTextFile": false, "writeTextFile": false},
 		},
 	})
 	if err != nil {
 		return fmt.Errorf("jiuwenswarm initialize: %w", err)
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(gatewayResetDelay):
 	}
 	params := map[string]any{
 		"cwd":        cwd,
@@ -270,6 +283,14 @@ func (b *jiuwenSwarmBackend) runSession(ctx context.Context, c *hermesClient, cw
 		}
 		return ctx.Err()
 	}
+}
+
+// gatewayResetDelay is how long a connection waits after initialize: the gateway answers initialize first and then replaces the previous connection's agent, refusing prompts until that is done.
+const gatewayResetDelay = time.Second
+
+func isGatewayResetError(err error) bool {
+	var rpcErr *acpRPCError
+	return errors.As(err, &rpcErr) && rpcErr.Code == -32603 && strings.Contains(rpcErr.Message, "session assembler is closing")
 }
 
 func jiuwenSwarmResumeMethod(raw json.RawMessage) string {

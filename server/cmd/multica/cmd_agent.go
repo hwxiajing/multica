@@ -443,7 +443,12 @@ func requireHumanLocalCommand(command string) error {
 }
 
 func hasDaemonTaskContextMarker() bool {
-	return daemonTaskContextMarkerPath() != ""
+	markerPath := daemonTaskContextMarkerPath()
+	if markerPath == "" {
+		return false
+	}
+	ensureTaskEnvFromMarkerDir(markerPath)
+	return true
 }
 
 // daemonTaskContextMarkerPath walks up from the current working directory and

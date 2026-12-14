@@ -74,7 +74,7 @@ func TestJiuwenSwarmACP(t *testing.T) {
 				if !toolUse || !toolResult || res.Output != "done" || res.SessionID != "" {
 					t.Fatalf("replay result = %+v, tool use = %v, tool result = %v", res, toolUse, toolResult)
 				}
-				want = []string{"session/new", `"name":"local"`, `"terminal":true`, `"readTextFile":false`}
+				want = []string{"session/new", `"name":"local"`, `"terminal":false`, `"readTextFile":false`}
 				absent = []string{"session/resume", "session/load", "session/set_model", "session/set_config_option", "example.test"}
 			case "capable":
 				want = []string{"session/resume", "session/set_model", "session/set_config_option", "example.test"}
